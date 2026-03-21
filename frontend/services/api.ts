@@ -69,4 +69,15 @@ export const MCPService = {
   }
 }
 
+export const ConfigService = {
+  /** 获取全域模型配置摘要（脱敏） */
+  getModelConfigs(): Promise<ApiResponse<any>> {
+    return apiClient.get('/config/models')
+  },
+  /** 测试指定领域的模型连通性 */
+  testModelConnection(domain: string): Promise<ApiResponse<any>> {
+    return apiClient.post('/config/models/test', { domain })
+  },
+}
+
 // TODO: 提供其他9个接口的导出映射...

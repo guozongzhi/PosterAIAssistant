@@ -1,15 +1,42 @@
+import logging
 from fastapi import APIRouter, HTTPException
-from app.models.schemas import BaseResponse, SetModelConfigRequest
-# 实际生产中这里可以直接存 Redis 或 OS environment，这取决于您的多租户需求
-# 为了简易起见，可以动态修改 ai_service 中的实例，或者统一持久化到 Redis
+from pydantic import BaseModel
+from typing import Optional
+from app.config import settings
+from app.services.ai_service import ai_service
+
+logger = logging.getLogger("app.routers.config")
 
 router = APIRouter(prefix="/api/v1/config", tags=["Config"])
 
-@router.post("/model", response_model=BaseResponse)
-async def update_model_config(req: SetModelConfigRequest):
+
+class TestModelRequest(BaseModel):
+    domain: str  # copywriting / podcast / video / image / llm
+
+
+@router.get("/models")
+async def get_model_configs():
     """
-    将前端传入的秘钥与大模型提供商信息存储至服务端。
-    当前实现为 Mock 响应：如果系统存在 Session 或 Redis，需将该数据持久化。
+    返回所有领域的模型配置摘要（脱敏，不含 API Key 明文）。
+    前端可用此接口初始化全局模型状态。
     """
-    # TODO: await redis_client.set(f"user_config_{user_id}", req.json())
-    return BaseResponse(data={"status": "Config updated successfully"})
+    logger.info("前端请求获取全域模型配置摘要")
+    return {
+        "status": "ok",
+        "data": settings.get_all_domain_configs_summary(),
+    }
+
+
+@router.post("/models/test")
+async def test_model_connection(req: TestModelRequest):
+    """
+    测试指定领域的模型连通性。
+    发送极短的 ping 请求验证 API Key / Endpoint 是否可达。
+    """
+    valid_domains = ["copywriting", "podcast", "video", "image", "llm"]
+    if req.domain not in valid_domains:
+        raise HTTPException(status_code=400, detail=f"无效的领域: {req.domain}，支持: {valid_domains}")
+
+    logger.info("模型连通性测试请求 [domain=%s]", req.domain)
+    result = await ai_service.test_connection(req.domain)
+    return {"status": "ok" if result["success"] else "error", "data": result}
