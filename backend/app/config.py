@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     DEFAULT_TEMPERATURE: float = 0.7
     
     # MCP
-    XHS_MCP_URL: str = "http://localhost:18060/mcp"
+    XHS_MCP_URL: str = "http://xiaohongshu-mcp:18060/mcp"
     
     # Redis
     REDIS_URL: str = "redis://localhost:6379/0"

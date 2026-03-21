@@ -10,17 +10,21 @@ services:
       - redis_data:/data
 
   xiaohongshu-mcp:
-    image: ubuntu:22.04
+    build:
+      context: ./tmp_xiaohongshu_mcp
+      dockerfile: Dockerfile
     container_name: poster_ai_mcp
     restart: always
+    cap_add:
+      - SYS_ADMIN
+    ipc: host
+    shm_size: '2gb'
     ports:
       - "18060:18060"
-    working_dir: /app
+    environment:
+      - COOKIES_PATH=/app/data/cookies.json
     volumes:
-      - ./tmp_xiaohongshu_mcp:/app
-    # 注意：生产环境中需要预先提取扫码的 Login Cookies，或者在容器外扫码后再挂载配置文件
-    command: >
-      bash -c "chmod +x ./xiaohongshu-mcp-linux-amd64 && ./xiaohongshu-mcp-linux-amd64"
+      - ./tmp_xiaohongshu_mcp/data:/app/data
     depends_on:
       - redis
 
@@ -68,11 +72,6 @@ services:
       - "3000:3000"
     environment:
       - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
-    command: npm run dev
     depends_on:
       - backend
 

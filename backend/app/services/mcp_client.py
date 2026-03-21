@@ -1,5 +1,6 @@
 import httpx
 import logging
+import json
 from typing import Dict, Any, Optional
 from app.config import settings
 
@@ -7,54 +8,62 @@ logger = logging.getLogger(__name__)
 
 class MCPServerClient:
     """
-    与本地运行的 xiaohongshu-mcp 服务(HTTP)进行通信。
-    该模块为基于 HTTP 的快速 RPC 调用代理。
+    与本地运行的 xiaohongshu-mcp 服务进行通信。
+    改为直接使用其 REST API 接口，避开 MCP JSON-RPC 握手初始化的时序限制。
     """
     def __init__(self):
-        # 默认 endpoint: http://localhost:18060/mcp/messages 或直接 /v1/tools/call
-        self.base_url = settings.XHS_MCP_URL
+        # 默认基础路径，如 http://xiaohongshu-mcp:18060
+        # 移除 URL 结尾的 /mcp 以便拼接 /api/v1/
+        self.base_url = settings.XHS_MCP_URL.replace("/mcp", "").rstrip("/")
 
     async def call_tool(self, tool_name: str, arguments: dict) -> Dict[str, Any]:
         """
-        根据 MCP 协议，通过 HTTP 向小红书的 mcp-server 发送 tool_call
-        注意：实际 mcp 规范推荐 SSE 建立长链接，但如果该服务支持基础 HTTP POST，可封装如下。
-        以下为兼容该 tmp_xiaohongshu_mcp 的简易抽象调用方式。实际需根据 tmp_xiaohongshu_mcp 
-        暴露的具体 HTTP JSON-RPC 或 REST API 微调 url 和 payload：
+        映射 MCP Tool 名称到 REST API 端点。
         """
-        payload = {
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": tool_name,
-                "arguments": arguments
-            },
-            "id": 1
+        # 工具名与 REST 路径的映射
+        mapping = {
+            "list_feeds": {"method": "GET", "path": "/api/v1/feeds/list"},
+            "get_feed_detail": {"method": "POST", "path": "/api/v1/feeds/detail"},
+            "search_feeds": {"method": "POST", "path": "/api/v1/feeds/search"},
+            "publish_image": {"method": "POST", "path": "/api/v1/publish"},
+            "publish_video": {"method": "POST", "path": "/api/v1/publish_video"},
+            "check_login_status": {"method": "GET", "path": "/api/v1/login/status"},
+            "get_login_qrcode": {"method": "GET", "path": "/api/v1/login/qrcode"},
+            "get_my_profile": {"method": "GET", "path": "/api/v1/user/me"},
+            "user_logout": {"method": "POST", "path": "/api/v1/user/logout"},
+            "user_sync": {"method": "POST", "path": "/api/v1/user/sync"},
         }
+        
+        if tool_name not in mapping:
+            logger.error(f"Unmapped tool: {tool_name}")
+            raise Exception(f"Tool {tool_name} is not mapped to a REST endpoint")
+            
+        cfg = mapping[tool_name]
+        url = f"{self.base_url}{cfg['path']}"
         
         async with httpx.AsyncClient() as client:
             try:
-                # 假设它监听 / 即可处理 JSON-RPC 2.0 (MCP HTTP Transport)
-                response = await client.post(
-                    self.base_url, 
-                    json=payload,
-                    timeout=30.0
-                )
+                if cfg["method"] == "GET":
+                    # GET 请求将 arguments 作为 query params
+                    response = await client.get(url, params=arguments, timeout=300.0)
+                else:
+                    # POST 请求将 arguments 作为 JSON body
+                    response = await client.post(url, json=arguments, timeout=300.0)
+                
                 response.raise_for_status()
                 data = response.json()
                 
-                if "error" in data:
-                    logger.error(f"MCP Tool Call Error [{tool_name}]: {data['error']}")
-                    raise Exception(data["error"]["message"])
-                    
-                # MCP 规范的返回结果在 result.content 数组中
-                result = data.get("result", {})
-                if "content" in result and len(result["content"]) > 0:
-                    # 一般情况返回的都是带 text 类型的 content
-                    return {"data": result["content"][0]["text"]}
-                return {"data": None}
+                # 为了保持接口兼容性，将结果包装在 data text 中
+                # 原始代码期待 json.loads(resp.get("data"))
+                result_data = data.get("data") or data
+                
+                return {"data": json.dumps(result_data, ensure_ascii=False)}
                 
             except httpx.RequestError as e:
-                logger.error(f"Failed to connect to MCP Server at {self.base_url}: {e}")
-                raise Exception(f"MCP Server connection failed: {e}")
+                logger.error(f"Failed to connect to MCP REST API at {url}: {e}")
+                raise Exception(f"MCP API connection failed: {e}")
+            except httpx.HTTPStatusError as e:
+                logger.error(f"MCP API Error response: {e.response.text}")
+                raise Exception(f"MCP API error: {e.response.status_code}")
 
 mcp_client = MCPServerClient()

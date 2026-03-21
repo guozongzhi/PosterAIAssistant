@@ -11,20 +11,116 @@ router = APIRouter(prefix="/api/v1/mcp", tags=["MCP"])
 # 初始化 Redis 客户端池
 redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
 
+@router.get("/user/me", response_model=BaseResponse)
+async def get_my_profile():
+    """
+    获取我的小红书个人信息。
+    """
+    try:
+        resp = await mcp_client.call_tool("get_my_profile", {})
+        data_text = resp.get("data", "{}")
+        return BaseResponse(data=json.loads(data_text))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/user/logout", response_model=BaseResponse)
+async def logout():
+    """
+    退出登录，清理所有会话。
+    """
+    try:
+        resp = await mcp_client.call_tool("user_logout", {})
+        return BaseResponse(message="已退出登录")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/user/sync", response_model=BaseResponse)
+async def sync_profile():
+    """
+    手动同步并获取最新的个人信息。
+    """
+    try:
+        resp = await mcp_client.call_tool("user_sync", {})
+        data_text = resp.get("data", "{}")
+        # 提取提示文字中的 JSON? 不，handleSync 返回的是 text
+        # 我们这里重新请求一次 get_my_profile 来确保前端拿到最新的 data
+        profile_resp = await mcp_client.call_tool("get_my_profile", {})
+        profile_data = profile_resp.get("data", "{}")
+        return BaseResponse(data=json.loads(profile_data), message="同步成功")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/login/status", response_model=BaseResponse)
+async def check_login_status():
+    """
+    检查小红书登录状态。
+    """
+    try:
+        resp = await mcp_client.call_tool("check_login_status", {})
+        data_text = resp.get("data")
+        return BaseResponse(data=json.loads(data_text))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/login/qrcode", response_model=BaseResponse)
+async def get_login_qrcode():
+    """
+    获取登录二维码。
+    """
+    try:
+        resp = await mcp_client.call_tool("get_login_qrcode", {})
+        data_text = resp.get("data")
+        return BaseResponse(data=json.loads(data_text))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/login/cookies", response_model=BaseResponse)
+async def import_cookies(body: dict):
+    """
+    手动导入 Cookie 字符串完成登录。
+    接收 { "cookie_string": "key1=val1; key2=val2; ..." }
+    """
+    import httpx
+    cookie_string = body.get("cookie_string", "")
+    if not cookie_string:
+        raise HTTPException(status_code=400, detail="cookie_string 不能为空")
+    
+    base_url = settings.XHS_MCP_URL.replace("/mcp", "").rstrip("/")
+    url = f"{base_url}/api/v1/login/cookies"
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(url, json={"cookie_string": cookie_string}, timeout=15.0)
+            if resp.status_code >= 400:
+                try:
+                    err_info = resp.json()
+                    err_msg = err_info.get("error", err_info.get("message", resp.text))
+                except Exception:
+                    err_msg = resp.text
+                
+                # 特殊兼容: 如果明确包含 "数量过少", 做柔和处理或直接抛给前端展示
+                raise HTTPException(status_code=resp.status_code, detail=f"底层认证反馈: {err_msg}")
+            
+            data = resp.json()
+            return BaseResponse(data=data.get("data"), message="Cookie 导入成功")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/inspire-feed", response_model=BaseResponse)
 async def mock_inspire_feed(category: str = "全部"):
     """
     通过调用小红书 MCP list_feeds 工具获取热帖。
     支持 Redis 缓存（缓存 30 分钟）以降低请求频率。
+    返回规范化的 MCPFeedItem 数组，前端可直接使用。
     """
-    cache_key = f"mcp:feed:{category}"
+    cache_key = f"mcp:feed:normalized:{category}"
     try:
         cached_data = await redis_client.get(cache_key)
         if cached_data:
             return BaseResponse(data=json.loads(cached_data))
             
         # 请求真实 MCP Server
-        resp = await mcp_client.call_tool("list_feeds", {})
+        resp = await mcp_client.call_tool("list_feeds", {"category": category})
         data_text = resp.get("data")
         
         if not data_text:
@@ -32,12 +128,73 @@ async def mock_inspire_feed(category: str = "全部"):
             
         try:
             parsed = json.loads(data_text)
-            # 设置 30 分钟缓存
-            await redis_client.setex(cache_key, 1800, json.dumps(parsed))
-            return BaseResponse(data=parsed)
-        except json.JSONDecodeError:
-            return BaseResponse(data={"raw_text": data_text})
             
+            # 规范化：将嵌套的 noteCard 结构展平为前端可用的数组
+            raw_feeds = []
+            if isinstance(parsed, dict) and "feeds" in parsed:
+                raw_feeds = parsed["feeds"]
+            elif isinstance(parsed, list):
+                raw_feeds = parsed
+            
+            normalized = []
+            for item in raw_feeds:
+                note = item.get("noteCard", {})
+                user = note.get("user", {})
+                interact = note.get("interactInfo", {})
+                cover = note.get("cover", {})
+                
+                liked_str = str(interact.get("likedCount", "0")).lower()
+                likes = 0
+                if "w" in liked_str or "万" in liked_str:
+                    num_str = liked_str.replace("w", "").replace("万", "").replace("+", "").strip()
+                    try:
+                        likes = int(float(num_str) * 10000)
+                    except ValueError:
+                        pass
+                else:
+                    num_str = liked_str.replace("+", "").strip()
+                    try:
+                        likes = int(num_str)
+                    except ValueError:
+                        pass
+                
+                normalized.append({
+                    "feed_id": item.get("id", ""),
+                    "xsec_token": item.get("xsecToken", ""),
+                    "title": note.get("displayTitle", ""),
+                    "cover_url": cover.get("urlDefault", cover.get("urlPre", "")),
+                    "author_name": user.get("nickname", user.get("nickName", "")),
+                    "author_avatar": user.get("avatar", ""),
+                    "likes": likes,
+                    "note_type": note.get("type", "normal"),
+                })
+            
+            # 排序：点赞数降序
+            normalized.sort(key=lambda x: x["likes"], reverse=True)
+            
+            # 只在有数据时才缓存，防止冷启动空结果被持久化
+            if normalized:
+                await redis_client.setex(cache_key, 1800, json.dumps(normalized))
+            
+            return BaseResponse(data=normalized)
+        except json.JSONDecodeError:
+            return BaseResponse(data=[])
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/search", response_model=BaseResponse)
+async def search_feeds(keyword: str):
+    """
+    搜索小红书笔记。
+    """
+    try:
+        resp = await mcp_client.call_tool("search_feeds", {"keyword": keyword})
+        data_text = resp.get("data")
+        if not data_text:
+            return BaseResponse(data=[])
+        return BaseResponse(data=json.loads(data_text))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -47,16 +204,49 @@ async def mock_replicate_post(req: ReplicatePostRequest):
     内容的解析接口：先由 mcp 抓取图文结构，送给 AI 服务进行拆解，随后产出爆款翻写。
     """
     try:
-        # 1. 抓取原贴
-        resp = await mcp_client.call_tool("get_feed_detail", {"url": req.url_or_id})
-        raw_feed_text = resp.get("data")
+        # 1. 解析 URL 提取 feed_id 和 xsec_token
+        url_or_id = req.url_or_id
+        feed_id = ""
+        xsec_token = ""
         
-        if not raw_feed_text:
+        if "xiaohongshu.com" in url_or_id:
+            from urllib.parse import urlparse, parse_qs
+            parsed = urlparse(url_or_id)
+            # 路径通常是 /explore/ID 或 /discovery/item/ID
+            path_parts = parsed.path.strip("/").split("/")
+            if len(path_parts) >= 2:
+                feed_id = path_parts[-1]
+            
+            # 获取 token
+            query_params = parse_qs(parsed.query)
+            token_list = query_params.get("xsec_token")
+            if token_list:
+                xsec_token = token_list[0]
+        else:
+            # 假设直接传入的是 ID
+            feed_id = url_or_id
+            
+        if not feed_id:
+            raise HTTPException(status_code=400, detail="Invalid Xiaohongshu URL or ID")
+            
+        # 2. 抓取原贴
+        mcp_args = {
+            "feed_id": feed_id,
+            "xsec_token": xsec_token,
+            "load_all_comments": False
+        }
+        resp = await mcp_client.call_tool("get_feed_detail", mcp_args)
+        data_text = resp.get("data")
+        
+        if not data_text:
             raise HTTPException(status_code=400, detail="Failed to fetch feed details from MCP")
             
-        # 2. 调用大模型拆解并重构
+        parsed_feed = json.loads(data_text)
+        # 获取内容文本，这里取决于 MCP 返回的结构
+        # 假设返回的是 GetFeedDetailResponse，其中包含 Note 详情
+        raw_feed_content = json.dumps(parsed_feed, ensure_ascii=False)
         sys_prompt = "你是一个小红书内容爆款分析拆解专家。你将收到一篇热门笔记的图文详情，请将其拆解为多个核心结构区块（引入/卖点/结论），然后再根据用户要求的侧重方向生成一篇相同模板逻辑但具有差异化内容的新文案。要求以纯 JSON 形式返回结果。"
-        user_prompt = f"【原帖内容】\\n{raw_feed_text}\\n\\n【侧重方向】：{req.focus_aspect}\\n请以以下 JSON 形式输出：\\n{{\"original_summary\": \"概述\", \"analyzed_structure\": [\"段落1逻辑\"], \"replicated_text\": \"重构的正文\"}}"
+        user_prompt = f"【原帖内容】\\n{raw_feed_content}\\n\\n【侧重方向】：{req.focus_aspect}\\n请以以下 JSON 形式输出：\\n{{\"original_summary\": \"概述\", \"analyzed_structure\": [\"段落1逻辑\"], \"replicated_text\": \"重构的正文\"}}"
         
         # 默认回退 provider 配置
         provider = "claude" if settings.ANTHROPIC_API_KEY else ("openai" if settings.OPENAI_API_KEY else "claude")
@@ -66,7 +256,7 @@ async def mock_replicate_post(req: ReplicatePostRequest):
         analysis_data = json.loads(clean_json)
         
         # 在返回的 payload 里附赠真实的原文用于双面对比
-        analysis_data["original_text"] = raw_feed_text[:1000] # 截断传输
+        analysis_data["original_text"] = str(raw_feed_content)[:1000] # 强制转换以消除 Lint 歧义
         
         return BaseResponse(data=analysis_data)
         
