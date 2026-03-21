@@ -20,20 +20,8 @@ app.add_middleware(
 async def health_check():
     return {"status": "ok", "message": "Backend is running smoothly."}
 
-# 后续将在此处包含各个业务路由 (include_router)
-from app.routers import content, mcp, image, config, media, book_blog
+# 统一注册所有业务路由
+from app.routers import ALL_ROUTERS
 
-app.include_router(content.router)
-app.include_router(mcp.router)
-app.include_router(image.router)
-app.include_router(config.router)
-app.include_router(media.router)
-app.include_router(book_blog.book_router)
-app.include_router(book_blog.blog_router)
-
-# 阶段四：复杂异步生成管线与任务轮询
-from app.routers import podcast_script, tasks, digital_human
-app.include_router(podcast_script.podcast_router)
-app.include_router(podcast_script.script_router)
-app.include_router(digital_human.router)
-app.include_router(tasks.router)
+for router in ALL_ROUTERS:
+    app.include_router(router)
