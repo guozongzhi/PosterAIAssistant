@@ -11,7 +11,7 @@ services:
 
   xiaohongshu-mcp:
     build:
-      context: ./tmp_xiaohongshu_mcp
+      context: ./Skills
       dockerfile: Dockerfile
     container_name: poster_ai_mcp
     restart: always
@@ -24,7 +24,7 @@ services:
     environment:
       - COOKIES_PATH=/app/data/cookies.json
     volumes:
-      - ./tmp_xiaohongshu_mcp/data:/app/data
+      - ./Skills/data:/app/data
     depends_on:
       - redis
 

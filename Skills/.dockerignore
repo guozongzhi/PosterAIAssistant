@@ -1,0 +1,10 @@
+.git
+.idea
+.vscode
+data/
+browser/
+cookies/
+*.log
+*.exe
+tmp/
+.DS_Store

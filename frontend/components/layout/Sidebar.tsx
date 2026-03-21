@@ -31,20 +31,25 @@ const navGroups = [
     ]
   },
   {
-    title: '素材解析',
+    title: '素材处理',
     items: [
       { id: 'v2n', label: '视频转笔记', icon: Video },
       { id: 'book', label: '书籍拆解', icon: BookOpen },
+      { id: 'imgai', label: '图片 AI', icon: ImageIcon },
     ]
   },
   {
-    title: '长文与多模态',
+    title: '长内容',
     items: [
-      { id: 'imgai', label: '图片 AI', icon: ImageIcon },
-      { id: 'dh', label: '数字人视频', icon: UserSquare, tag: '测试版' },
-      { id: 'blog', label: '博客生成', icon: FileText },
-      { id: 'podcast', label: '播客生成', icon: Mic },
-      { id: 'video_script', label: '视频脚本', icon: Film },
+      { id: 'blog', label: '博客生成', icon: PenLine },
+      { id: 'podcast', label: '播客生成', icon: Mic, tag: 'NEW' },
+    ]
+  },
+  {
+    title: '视频创作',
+    items: [
+      { id: 'video_script', label: '视频脚本', icon: Film, tag: 'NEW' },
+      { id: 'dh', label: '数字人视频', icon: UserSquare },
     ]
   }
 ]

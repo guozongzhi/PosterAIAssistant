@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
+import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const TOPICS = [
   { text: '夏日防晒攻略', heat: '2340万 浏览 · ↑ 28%', hot: true },
@@ -174,7 +175,29 @@ export function GenerateView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 min-w-0">
+      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+        {!isLoading && !!result && (
+          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+            <div className="flex items-center gap-3">
+              <h2 className="text-[15px] font-bold text-text-main">生成笔记</h2>
+              <div className="h-4 w-[1px] bg-border mx-1" />
+              <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                就绪 · 爆款预警
+              </span>
+            </div>
+            <div className="flex items-center gap-4">
+              <ModelBadge category="copywriting" />
+              <div className="h-5 w-[1px] bg-border" />
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]">💾 保存草稿</Button>
+                <Button variant="primary" size="sm" className="!h-8 !px-4 text-[12px]">🚀 发布笔记</Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
         {isLoading ? (
           <LoadingState text="AI 正在深度思考并撰写爆款文案..." className="bg-white rounded-[10px] border border-border" />
         ) : !result ? (
@@ -199,7 +222,7 @@ export function GenerateView() {
 
             {/* Title */}
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row justify-between items-center">
                 <CardTitle>📌 标题</CardTitle>
                 <div className="flex gap-1.5 items-center">
                   <Button variant="ghost" size="sm">换一版</Button>
@@ -215,6 +238,7 @@ export function GenerateView() {
               <CardHeader>
                 <CardTitle>📝 正文</CardTitle>
                 <div className="flex gap-1.5 items-center">
+                  <Button variant="ghost" size="sm">重写段落</Button>
                   <Button variant="ghost" size="sm">AI 润色</Button>
                   <Button variant="primary" size="sm" onClick={() => navigator.clipboard.writeText(result.body)}>复制全文</Button>
                 </div>
@@ -231,13 +255,37 @@ export function GenerateView() {
               )}
             </Card>
 
-            {/* Actions */}
-            <div className="flex gap-2.5 mt-2">
-              <Button variant="ghost" className="flex-1">💾 保存草稿</Button>
-              <Button variant="primary" className="flex-[2]">🚀 发布到小红书草稿箱</Button>
-            </div>
+            {/* Cover Suggestions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>🖼️ 封面风格建议</CardTitle>
+                <div className="flex gap-1.5 items-center">
+                  <Button variant="ghost" size="sm" onClick={() => alert('跳转到图片AI...')}>去生成封面</Button>
+                </div>
+              </CardHeader>
+              <CardBody>
+                <div className="grid grid-cols-3 gap-[9px]">
+                  {/* Mock image placeholders with exact DOM structure of V5 prototype */}
+                  {[1, 2, 3].map((idx) => (
+                    <div key={idx} className={`relative rounded-[9px] overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-[3/4] group ${idx === 1 ? 'border-primary' : 'border-transparent hover:border-primary'}`}>
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD6DC] to-[#FFF0F2] flex items-center justify-center text-primary font-bold text-2xl opacity-60">
+                        风格 {idx}
+                      </div>
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center flex-col gap-1.5">
+                        <button className="bg-white/90 hover:bg-white border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
+                          选用此风格
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+
+            <div className="h-4" />
           </>
         )}
+        </div>
       </div>
     </div>
   )

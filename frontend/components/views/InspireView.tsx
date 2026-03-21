@@ -7,6 +7,7 @@ import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 
 import { useAppStore } from '@/stores/appStore'
+import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const CATEGORIES = ["全部", "穿搭", "美妆", "美食", "旅行", "数码", "影视", "职场", "萌宠"]
 const COLOR_CLASSES = [
@@ -19,7 +20,7 @@ const COLOR_CLASSES = [
 ]
 
 export function InspireView() {
-  const { user } = useAppStore()
+  const { user, setCurrentView, setSelectedInspireItem } = useAppStore()
   const [activeCategory, setActiveCategory] = useState("全部")
   const [items, setItems] = useState<MCPFeedItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -49,8 +50,8 @@ export function InspireView() {
   const handleUseItem = (item: MCPFeedItem, e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    // TODO: Connect this to navigate to ReplicateView or open it in a panel
-    console.log('Using item', item)
+    setSelectedInspireItem(item)
+    setCurrentView('replicate')
   }
 
   const formatLikes = (likes: number) => {
@@ -61,17 +62,30 @@ export function InspireView() {
   }
 
   return (
-    <div className="flex flex-col bg-background h-full overflow-y-auto">
-      {/* Header */}
-      <div className="bg-white border-b border-border py-4 px-5 shrink-0">
-        <h2 className="text-[15px] font-semibold mb-1 text-text-main">灵感发现</h2>
-        <p className="text-xs text-text-muted">实时抓取各平台最新热门爆款，帮你快速发现内容灵感。</p>
+    <div className="flex flex-col bg-background h-full overflow-hidden">
+      {/* Global Header synchronized with other views */}
+      <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+        <div className="flex items-center gap-3">
+          <h2 className="text-[15px] font-bold text-text-main">灵感发现</h2>
+          <div className="h-4 w-[1px] bg-border mx-1" />
+          <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+            全网热搜 · 实时同步
+          </span>
+        </div>
+        <div className="flex items-center gap-4">
+          <ModelBadge category="llm" />
+          <div className="h-5 w-[1px] bg-border" />
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]" onClick={() => fetchFeed(activeCategory)}>🔄 刷新热榜</Button>
+          </div>
+        </div>
       </div>
 
-      {/* Body */}
-      <div className="p-5 flex flex-col gap-4">
+      {/* Body Content Area */}
+      <div className="overflow-y-auto p-5 flex flex-col gap-4 flex-1 custom-scrollbar">
         {/* Filters */}
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap mb-1">
           {CATEGORIES.map(cat => (
             <Chip 
               key={cat} 
@@ -84,17 +98,15 @@ export function InspireView() {
           ))}
         </div>
 
-        {/* Content */}
+        {/* Content Grid */}
         {isLoading ? (
-          <LoadingState text="正在搜索全网热门灵感..." />
+          <LoadingState text="正在搜索全网热门灵感..." className="bg-white rounded-[10px] border border-border p-12" />
         ) : items.length === 0 ? (
-          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" />
+          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="bg-white rounded-[10px] border border-border p-12" />
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 pb-4">
             {items.map((item, index) => {
               const bgClass = COLOR_CLASSES[index % COLOR_CLASSES.length]
-              
-              // 根据实际点赞量计算热度阶梯
               const heatLevel = Math.max(1, Math.min(5, Math.ceil((item.likes || 0) / 10000)))
               
               return (
@@ -113,10 +125,6 @@ export function InspireView() {
                     title="在小红书查看原文"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                    {/* Tooltip */}
-                    <div className="absolute right-0 top-7 bg-[#222] text-white text-[10px] w-48 p-2 rounded-[8px] opacity-0 pointer-events-none group-hover/link:opacity-100 transition-opacity shadow-xl leading-relaxed">
-                      跳转至小红书网页版。<br/><span className="text-gray-400">若您的浏览器未登录，可能会被平台安全拦截强制要求扫码。</span>
-                    </div>
                   </a>
                   
                   {/* 封面图区域 */}
@@ -128,11 +136,9 @@ export function InspireView() {
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
                       />
-                      {/* Top 打榜标签 */}
                       <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-md text-white text-[11px] font-bold px-2 py-0.5 rounded-[6px] shadow-sm tracking-wide">
                         TOP {index + 1}
                       </div>
-                      {/* 视频标签 */}
                       {item.note_type === 'video' && (
                         <div className="absolute top-2 right-2 bg-black/40 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
@@ -147,7 +153,6 @@ export function InspireView() {
                       {item.title || '无标题热门笔记'}
                     </div>
                     
-                    {/* 作者信息与点赞对齐 */}
                     <div className="flex items-center justify-between mt-auto mb-3">
                       <div className="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
                         {item.author_avatar ? (
@@ -158,7 +163,6 @@ export function InspireView() {
                         <span className="text-[11px] text-text-muted line-clamp-1">{item.author_name}</span>
                       </div>
                       
-                      {/* 热度 */}
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <div className="flex gap-[1px] items-center">
                           {[1, 2, 3, 4, 5].map(level => (
@@ -189,3 +193,20 @@ export function InspireView() {
     </div>
   )
 }
+
+function Button({ children, variant, size, className, ...props }: any) {
+    const base = "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+    const variants: any = {
+      primary: "bg-primary text-white hover:bg-primary/90",
+      ghost: "hover:bg-secondary text-text-secondary hover:text-text-main",
+    }
+    const sizes: any = {
+      sm: "h-8 px-3 text-xs",
+      default: "h-10 px-4 py-2"
+    }
+    return (
+      <button className={`${base} ${variants[variant] || ""} ${sizes[size] || sizes.default} ${className}`} {...props}>
+        {children}
+      </button>
+    )
+  }
