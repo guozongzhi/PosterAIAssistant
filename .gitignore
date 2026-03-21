@@ -1,0 +1,6 @@
+*.html
+node_modules/
+.env
+.next/
+__pycache__/
+*.pyc

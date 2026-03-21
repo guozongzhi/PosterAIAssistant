@@ -1,0 +1,80 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: poster_ai_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  xiaohongshu-mcp:
+    image: ubuntu:22.04
+    container_name: poster_ai_mcp
+    restart: always
+    ports:
+      - "18060:18060"
+    working_dir: /app
+    volumes:
+      - ./tmp_xiaohongshu_mcp:/app
+    # 注意：生产环境中需要预先提取扫码的 Login Cookies，或者在容器外扫码后再挂载配置文件
+    command: >
+      bash -c "chmod +x ./xiaohongshu-mcp-linux-amd64 && ./xiaohongshu-mcp-linux-amd64"
+    depends_on:
+      - redis
+
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: poster_ai_backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - XHS_MCP_URL=http://xiaohongshu-mcp:18060/mcp
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - redis
+
+  celery_worker:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: poster_ai_celery
+    env_file:
+      - .env
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    volumes:
+      - ./backend:/app
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    depends_on:
+      - redis
+      - backend
+
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: poster_ai_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev
+    depends_on:
+      - backend
+
+volumes:
+  redis_data:
