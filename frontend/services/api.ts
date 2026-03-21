@@ -1,0 +1,72 @@
+import axios from 'axios'
+import type { 
+  GeneratePostRequest, 
+  GeneratePostResponse, 
+  ApiResponse, 
+  MCPFeedItem, 
+  ReplicatePostRequest 
+} from '@/types/api'
+
+// 基于环境变量配置的后端通信基地址
+const apiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
+  timeout: 30000,
+})
+
+// 请求拦截器处理统一态
+apiClient.interceptors.request.use((config) => {
+  return config
+})
+
+// 响应拦截器直接抽取 data (去除 axios 的 data wrapper)
+apiClient.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    console.error('API Error:', error)
+    return Promise.reject(error)
+  }
+)
+
+export const ContentService = {
+  /** 内容生成 */
+  generatePost(data: GeneratePostRequest): Promise<ApiResponse<GeneratePostResponse>> {
+    return apiClient.post('/content/generate-post', data)
+  }
+}
+
+export const MCPService = {
+  /** 灵感发现热榜 */
+  getInspireFeed(category: string = "全部"): Promise<ApiResponse<MCPFeedItem[]>> {
+    return apiClient.get('/mcp/inspire-feed', { params: { category } })
+  },
+  /** 内容复刻 */
+  replicatePost(data: ReplicatePostRequest): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/replicate', data)
+  },
+  /** 获取我的信息 */
+  getMyProfile(): Promise<ApiResponse<any>> {
+    return apiClient.get('/mcp/user/me')
+  },
+  /** 检查登录状态 */
+  checkLoginStatus(): Promise<ApiResponse<any>> {
+    return apiClient.get('/mcp/login/status')
+  },
+  /** 获取登录二维码 */
+  getLoginQrcode(): Promise<ApiResponse<any>> {
+    return apiClient.get('/mcp/login/qrcode')
+  },
+  /** 退出登录 */
+  logout(): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/user/logout')
+  },
+  /** 同步个人信息 */
+  syncProfile(): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/user/sync')
+  },
+  /** 手动导入 Cookie */
+  importCookies(cookieString: string): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/login/cookies', { cookie_string: cookieString })
+  }
+}
+
+// TODO: 提供其他9个接口的导出映射...

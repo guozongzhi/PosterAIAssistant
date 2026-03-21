@@ -1,0 +1,166 @@
+'use client'
+
+import React, { useState } from 'react'
+import { MCPService } from '@/services/api'
+import { ReplicatePostRequest } from '@/types/api'
+import { Button } from '@/components/ui/Button'
+import { Chip } from '@/components/ui/Chip'
+import { LoadingState, EmptyState } from '@/components/ui/Spinner'
+import { Input } from '@/components/ui/Input'
+
+const FOCUS_ASPECTS = [
+  '结构复刻',
+  '标题仿写',
+  '风格迁移',
+  '换品类套用'
+]
+
+export function ReplicateView() {
+  const [url, setUrl] = useState('')
+  const [focusAspect, setFocusAspect] = useState('结构复刻')
+  
+  const [isLoading, setIsLoading] = useState(false)
+  const [result, setResult] = useState<any>(null)
+
+  const handleAnalyze = async () => {
+    if (!url) return alert('请输入链接')
+    try {
+      setIsLoading(true)
+      const req: ReplicatePostRequest = { url_or_id: url, focus_aspect: focusAspect }
+      const res = await MCPService.replicatePost(req)
+      if (res.code === 200 && res.data) {
+        setResult(res.data)
+      } else {
+        alert(res.message || '复刻分析失败')
+      }
+    } catch (err) {
+      console.error('Failed to replicate post', err)
+      alert('服务请求失败')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      setUrl(text)
+    } catch (err) {
+      console.log('Clipboard paste failed', err)
+    }
+  }
+
+  return (
+    <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
+      {/* Left Panel */}
+      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[270px] xl:w-full shrink-0">
+        
+        {/* URL Input */}
+        <div>
+          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">粘贴爆款链接</span>
+          <div className="relative mb-3">
+            <Input 
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://www.xiaohongshu.com/explore/..." 
+              className="pr-[65px]"
+            />
+            <Button 
+              variant="primary" 
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 !py-1 !px-2.5 !text-[11px]"
+              onClick={handlePaste}
+            >
+              粘贴
+            </Button>
+          </div>
+          <Button variant="action" onClick={handleAnalyze} isLoading={isLoading}>
+            🔍 分析这篇笔记
+          </Button>
+        </div>
+
+        {/* Direction Selection */}
+        <div>
+          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">复刻方向</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {FOCUS_ASPECTS.map(aspect => (
+              <Chip key={aspect} active={focusAspect === aspect} onClick={() => setFocusAspect(aspect)}>
+                {aspect}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
+        {/* Result Preview on Left Panel */}
+        {result && (
+          <div className="flex flex-col gap-5 mt-2 transition-opacity duration-300">
+            <div>
+              <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">原帖预览</span>
+              <div className="border border-border rounded-[9px] overflow-hidden bg-white">
+                <div className="h-[84px] bg-gradient-to-br from-[#FFD6E8] to-[#FFBDCD] flex items-center justify-center text-[32px]">☀️</div>
+                <div className="p-2.5">
+                  <div className="text-[12.5px] font-semibold mb-1 leading-[1.4] line-clamp-2">{result.title || '提取到的爆款标题'}</div>
+                  <div className="text-[10.5px] text-text-muted mb-1.5">{result.author || '@美妆达人小敏 · 3天前'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">爆款结构分析</span>
+              <div className="bg-secondary rounded-lg p-2.5 mb-2">
+                <div className="text-[10.5px] text-text-secondary mb-1.5 flex justify-between">
+                  情感共鸣度<span className="font-semibold text-primary">88%</span>
+                </div>
+                <div className="h-1.5 bg-border rounded-[3px] overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-[#FF8FAB] to-primary rounded-[3px] w-[88%]" />
+                </div>
+              </div>
+              <div className="bg-secondary rounded-lg p-2.5 mb-2">
+                <div className="text-[10.5px] text-text-secondary mb-1.5 flex justify-between">
+                  信息密度<span className="font-semibold text-primary">72%</span>
+                </div>
+                <div className="h-1.5 bg-border rounded-[3px] overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-[#FF8FAB] to-primary rounded-[3px] w-[72%]" />
+                </div>
+              </div>
+
+              <div className="bg-white border border-border rounded-[9px] py-0.5 mt-0.5">
+                {[
+                  { key: '结构类型', val: '步骤攻略型' },
+                  { key: '标题手法', val: '悬念 + 数字', highlight: true },
+                  { key: '用词风格', val: '亲密感召唤' },
+                  { key: '最佳发布时段', val: '20:00–22:00', highlight: true },
+                ].map((item, i) => (
+                  <div key={i} className="flex justify-between py-2 px-3 border-b border-border-light last:border-0 text-xs">
+                    <span className="text-text-secondary">{item.key}</span>
+                    <span className={`font-medium ${item.highlight ? 'text-primary' : ''}`}>{item.val}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Right Panel */}
+      <div className="bg-background overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 min-w-0">
+        {isLoading ? (
+          <LoadingState text="正在深度拆解该爆款笔记..." className="bg-white rounded-[10px] border border-border" />
+        ) : !result ? (
+          <EmptyState 
+            icon="🔗" 
+            title="粘贴小红书笔记链接" 
+            subTitle="AI 自动拆解爆款结构帮你生成同款高质量文案" 
+            className="bg-white rounded-[10px] border border-border" 
+          />
+        ) : (
+          <div className="bg-white border border-border rounded-[10px] p-5 h-full flex flex-col gap-4">
+            <h3 className="text-lg font-semibold border-b border-border pb-3">一键生成的同款内容</h3>
+            <div className="text-[14px] text-text-main whitespace-pre-wrap leading-relaxed">
+              {result.replicated_content || '由于 API 返回暂无明确字段，这里是复刻生成后的文案占位符内容... \n\n例如：这里可以看到根据您选择的“结构复刻”生成的全新内容。'}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
