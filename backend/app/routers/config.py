@@ -68,33 +68,47 @@ async def save_model_config(req: SaveModelRequest):
     }
     prefix = prefix_map[req.domain]
 
-    import dotenv
+    import json
     import os
-    env_file = os.path.join(os.getcwd(), ".env")
-    if not os.path.exists(env_file):
-        open(env_file, "a").close()
+    
+    # 确保 user_config 目录存在
+    config_dir = os.path.join(os.getcwd(), "user_config")
+    if not os.path.exists(config_dir):
+        os.makedirs(config_dir, exist_ok=True)
+        
+    config_path = os.path.join(config_dir, "models.json")
+    
+    # 1. 读取现有配置（如果存在）
+    current_config = {}
+    if os.path.exists(config_path):
+        try:
+            with open(config_path, "r", encoding="utf-8") as f:
+                current_config = json.load(f)
+        except Exception as e:
+            logger.error("读取现有配置失败: %s", str(e))
 
+    # 2. 准备更新项
     updates = {
         f"{prefix}_PROVIDER": req.provider,
         f"{prefix}_API_ENDPOINT": req.api_endpoint,
         f"{prefix}_API_KEY": req.api_key,
         f"{prefix}_MODEL": req.model,
-        f"{prefix}_TEMPERATURE": str(req.temperature),
-        f"{prefix}_MAX_TOKENS": str(req.max_tokens),
+        f"{prefix}_TEMPERATURE": req.temperature,
+        f"{prefix}_MAX_TOKENS": req.max_tokens,
     }
 
-    # 1. 写入本地 .env 进行持久化
+    # 3. 合并并保存到 JSON
+    current_config.update(updates)
+    try:
+        with open(config_path, "w", encoding="utf-8") as f:
+            json.dump(current_config, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"保存配置文件失败: {str(e)}")
+
+    # 4. 同步覆盖内存中的 settings 设置 (热更新)
     for k, v in updates.items():
-        dotenv.set_key(env_file, k, v)
-        
-        # 2. 同步覆盖内存中的 settings 设置 (热更新)
         if hasattr(settings, k):
-            if k.endswith("TEMPERATURE"):
-                setattr(settings, k, float(v))
-            elif k.endswith("MAX_TOKENS"):
-                setattr(settings, k, int(v))
-            else:
-                setattr(settings, k, v)
+            setattr(settings, k, v)
 
     logger.info("保存并热重载配置完成: domain=%s, provider=%s, model=%s", req.domain, req.provider, req.model)
     return {"status": "ok", "message": "配置已保存并且热重载成功", "data": req.model_dump()}

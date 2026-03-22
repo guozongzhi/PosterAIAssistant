@@ -1,5 +1,6 @@
 import os
 import logging
+import json
 from typing import Optional
 from pydantic import BaseModel, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -187,4 +188,40 @@ class Settings(BaseSettings):
         return result
 
 
+    def _load_user_config(self):
+        """从专用配置文件夹加载用户自定义模型设置"""
+        # 考虑到 Docker 与本地执行，尝试多个可能路径
+        base_dir = os.getcwd()
+        possible_paths = [
+            os.path.join(base_dir, "user_config", "models.json"),
+            os.path.join(base_dir, "..", "user_config", "models.json"),
+        ]
+        
+        for config_path in possible_paths:
+            if os.path.exists(config_path):
+                try:
+                    with open(config_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                        updated_count = 0
+                        for k, v in data.items():
+                            if hasattr(self, k):
+                                try:
+                                    # 根据字段类型进行转换
+                                    current_val = getattr(self, k)
+                                    if isinstance(current_val, float):
+                                        setattr(self, k, float(v)) # type: ignore
+                                    elif isinstance(current_val, int):
+                                        setattr(self, k, int(v)) # type: ignore
+                                    else:
+                                        setattr(self, k, v)
+                                    updated_count += 1
+                                except (ValueError, TypeError):
+                                    logger.warning("配置文件字段 %s 类型转换失败，已跳过", k)
+                        logger.info("已从 %s 成功加载 %d 项持久化配置", config_path, updated_count)
+                    return # 加载成功一个即停止
+                except Exception as e:
+                    logger.error("加载配置文件 %s 出错: %s", config_path, str(e))
+
 settings = Settings()
+# 初始化后立即尝试加载持久化配置
+settings._load_user_config()

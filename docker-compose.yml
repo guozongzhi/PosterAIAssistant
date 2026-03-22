@@ -42,6 +42,7 @@ services:
       - XHS_MCP_URL=http://xiaohongshu-mcp:18060/mcp
     volumes:
       - ./backend:/app
+      - ./user_config:/app/user_config
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       - redis
@@ -58,6 +59,7 @@ services:
       - CELERY_RESULT_BACKEND=redis://redis:6379/2
     volumes:
       - ./backend:/app
+      - ./user_config:/app/user_config
     command: celery -A app.tasks.celery_app worker --loglevel=info
     depends_on:
       - redis
