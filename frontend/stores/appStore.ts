@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { ConfigService } from '@/services/api'
 
 export type ModelCategory = 'copywriting' | 'podcast' | 'video' | 'image' | 'llm'
+export type PlatformId = 'xiaohongshu' | 'douyin' | 'zhihu' | 'weibo'
 
 export interface ModelConfig {
   id: string
@@ -10,6 +11,15 @@ export interface ModelConfig {
   provider: string
   icon: string
   color: string
+}
+
+export interface PlatformAccount {
+  id: string
+  nickname: string
+  avatar: string
+  isConnected: boolean
+  isSyncing: boolean
+  details?: any
 }
 
 // provider → 显示信息的映射
@@ -22,13 +32,15 @@ const PROVIDER_DISPLAY: Record<string, { icon: string; color: string }> = {
 interface AppState {
   currentView: string
   sidebarCollapsed: boolean
-  user: any | null
+  currentPlatform: PlatformId
+  accounts: Record<PlatformId, PlatformAccount | null>
   selectedInspireItem: any | null
   modelConfigs: Record<ModelCategory, ModelConfig>
   modelConfigsLoaded: boolean
   setCurrentView: (view: string) => void
   toggleSidebar: () => void
-  setUser: (user: any) => void
+  setCurrentPlatform: (platform: PlatformId) => void
+  updateAccount: (platform: PlatformId, account: Partial<PlatformAccount> | null) => void
   setSelectedInspireItem: (item: any) => void
   setModelConfig: (category: ModelCategory, config: ModelConfig) => void
   loadModelConfigsFromBackend: () => Promise<void>
@@ -42,18 +54,35 @@ const DEFAULT_MODELS: Record<ModelCategory, ModelConfig> = {
   llm: { id: 'qwen', name: '通义千问 Max', provider: 'Alibaba', icon: '🔶', color: '#FFE8D0' },
 }
 
+const DEFAULT_ACCOUNTS: Record<PlatformId, PlatformAccount | null> = {
+  xiaohongshu: null,
+  douyin: null,
+  zhihu: null,
+  weibo: null,
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       currentView: 'inspire',
       sidebarCollapsed: false,
-      user: null,
+      currentPlatform: 'xiaohongshu',
+      accounts: DEFAULT_ACCOUNTS,
       selectedInspireItem: null,
       modelConfigs: DEFAULT_MODELS,
       modelConfigsLoaded: false,
       setCurrentView: (view) => set({ currentView: view }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-      setUser: (user) => set({ user }),
+      setCurrentPlatform: (platform) => set({ currentPlatform: platform }),
+      updateAccount: (platform, account) => set((state) => {
+        if (account === null) {
+          return { accounts: { ...state.accounts, [platform]: null } }
+        }
+        const existing = state.accounts[platform] || { id: '', nickname: '', avatar: '', isConnected: false, isSyncing: false }
+        return {
+          accounts: { ...state.accounts, [platform]: { ...existing, ...account } }
+        }
+      }),
       setSelectedInspireItem: (item) => set({ selectedInspireItem: item }),
       setModelConfig: (category, config) => set((state) => ({
         modelConfigs: { ...state.modelConfigs, [category]: config }

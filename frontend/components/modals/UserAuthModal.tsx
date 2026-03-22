@@ -33,9 +33,14 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
   const [cookieInput, setCookieInput] = useState('')
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const { setUser } = useAppStore()
+  const { currentPlatform, updateAccount } = useAppStore()
 
   const handleSubmit = async () => {
+    if (currentPlatform !== 'xiaohongshu') {
+        alert('该平台的自动同步功能正在开发中，请先使用小红书平台。')
+        return
+    }
+
     const trimmed = cookieInput.trim()
     if (!trimmed) {
       setErrorMsg('请先粘贴 Cookie 内容')
@@ -66,12 +71,19 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
             const statusRes = await MCPService.checkLoginStatus()
             if (statusRes.code === 200 && statusRes.data?.is_logged_in) {
                  // 1. 立即设置基本登录状态，让侧边栏显示“同步中”
-                 setUser(statusRes.data)
+                 updateAccount('xiaohongshu', { isConnected: true, isSyncing: true })
 
                  // 2. 触发详细信息抓取
                  MCPService.getMyProfile().then(profileRes => {
                     if (profileRes.code === 200 && profileRes.data) {
-                        setUser(profileRes.data)
+                        updateAccount('xiaohongshu', {
+                            id: profileRes.data.userBasicInfo?.redId,
+                            nickname: profileRes.data.userBasicInfo?.nickname,
+                            avatar: profileRes.data.userBasicInfo?.images,
+                            isConnected: true,
+                            isSyncing: false,
+                            details: profileRes.data
+                        })
                     }
                  }).catch(e => console.log('Silent profile sync:', e))
             }

@@ -13,8 +13,14 @@ const config: Config = {
         card: "var(--bg-card)",
         secondary: "var(--bg-secondary)",
         primary: {
-          DEFAULT: "var(--red)",
-          light: "var(--red-light)",
+          DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          light: "var(--primary-light)",
+        },
+        platform: {
+          DEFAULT: "var(--platform-accent)",
+          hover: "var(--platform-accent-hover)",
+          light: "var(--platform-accent-light)",
         },
         border: {
           DEFAULT: "var(--border)",

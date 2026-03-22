@@ -12,6 +12,7 @@ __pycache__/
 logs/
 *.DS_Store
 last_profile.json
+tmp_*/
 
 # IDE
 .idea/

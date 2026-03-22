@@ -4,9 +4,16 @@
 
 @layer base {
   :root {
-    --red: #FF2442;
-    --red-hover: #E61E38;
-    --red-light: #FFF0F2;
+    /* 主色调变更为产品独立的中性品牌色 (Indigo) */
+    --primary: #6366F1;
+    --primary-hover: #4F46E5;
+    --primary-light: #EEF2FF;
+
+    /* 默认平台强调色 fallback */
+    --platform-accent: var(--primary);
+    --platform-accent-hover: var(--primary-hover);
+    --platform-accent-light: var(--primary-light);
+
     --bg-main: #FAFAFA;
     --bg-card: #FFFFFF;
     --bg-secondary: #F4F4F4;
@@ -16,6 +23,31 @@
     --text-muted: #999999;
     --border: #EBEBEB;
     --border-light: #F5F5F5;
+  }
+
+  /* 平台主题配置 */
+  [data-platform="xiaohongshu"] {
+    --platform-accent: #FF2442;
+    --platform-accent-hover: #E61E38;
+    --platform-accent-light: #FFF0F2;
+  }
+
+  [data-platform="douyin"] {
+    --platform-accent: #000000;
+    --platform-accent-hover: #1A1A1A;
+    --platform-accent-light: #F2F2F2;
+  }
+
+  [data-platform="zhihu"] {
+    --platform-accent: #0066FF;
+    --platform-accent-hover: #005CE6;
+    --platform-accent-light: #E5F0FF;
+  }
+
+  [data-platform="weibo"] {
+    --platform-accent: #E6162D;
+    --platform-accent-hover: #CC1428;
+    --platform-accent-light: #FCE8EA;
   }
 
   body {
