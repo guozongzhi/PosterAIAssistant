@@ -2,8 +2,6 @@
 .idea
 .vscode
 data/
-browser/
-cookies/
 *.log
 *.exe
 tmp/

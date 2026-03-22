@@ -13,23 +13,26 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/mcp_server .
 
 # ---- run stage ----
-# 使用 Ubuntu 以支持 Chromium/Chrome 无头浏览器（go-rod 依赖）
-FROM ubuntu:22.04
+# 使用 Debian 以获得更稳定的 Chromium 支持（避免 Ubuntu 的 snap 问题）
+FROM debian:bookworm-slim
 
 # 时区
 ENV TZ=Asia/Shanghai
-RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+RUN apt-get update && apt-get install -y locales tzdata && \
+    ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 WORKDIR /app
 
-# 1. 安装基础工具 + 配置镜像源
-RUN apt-get update && apt-get install -y ca-certificates wget gnupg && \
-    sed -i 's|http://archive.ubuntu.com|https://mirrors.aliyun.com|g' /etc/apt/sources.list && \
-    sed -i 's|http://security.ubuntu.com|https://mirrors.aliyun.com|g' /etc/apt/sources.list
-
-# 2. 安装 Chromium 及运行时依赖（go-rod headless browser 所需）
+# 1. 安装基础工具
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium-browser \
+    ca-certificates \
+    wget \
+    gnupg \
+    && rm -rf /var/lib/apt/lists/*
+
+# 2. 安装 Chromium 及运行时依赖
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    chromium \
     fonts-liberation \
     fonts-noto-cjk \
     libasound2 \
@@ -54,7 +57,7 @@ COPY --from=builder /out/mcp_server .
 RUN mkdir -p /app/data /app/images && chmod 777 /app/images
 
 # 4. 设置 Chromium 路径（go-rod 自动识别）
-ENV ROD_BROWSER_BIN=/usr/bin/chromium-browser
+ENV ROD_BROWSER_BIN=/usr/bin/chromium
 
 VOLUME ["/app/data"]
 EXPOSE 18060

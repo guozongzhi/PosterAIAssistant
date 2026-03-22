@@ -24,9 +24,70 @@ export interface PlatformAccount {
 
 // provider → 显示信息的映射
 const PROVIDER_DISPLAY: Record<string, { icon: string; color: string }> = {
+  // 海外兼容
   anthropic: { icon: '🟢', color: '#D4F0E5' },
   openai: { icon: '💙', color: '#D8EBFF' },
+  google: { icon: '🌟', color: '#D6E4FF' },
+  // 国内主力
+  volcengine: { icon: '🌋', color: '#FFE8D0' },
+  alibaba: { icon: '☁️', color: '#FFE0CC' },
+  baidu: { icon: '🐾', color: '#D8E8FF' },
+  moonshot: { icon: '🌙', color: '#E8E0F5' },
+  deepseek: { icon: '🐳', color: '#E0F0E8' },
+  zhipu: { icon: '🧠', color: '#E8DFF5' },
+  minimax: { icon: '🪀', color: '#FFDCE5' },
+  tencent: { icon: '🐧', color: '#D0F0FF' },
+  baichuan: { icon: '🌊', color: '#FFE4D6' },
   custom: { icon: '⚙️', color: '#E0E0E0' },
+}
+
+// 每个业务域可选模型列表（供 Popover 选择器使用）
+export const MODEL_OPTIONS: Record<ModelCategory, ModelConfig[]> = {
+  copywriting: [
+    { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+    { id: 'qwen-max', name: '通义千问 Max', provider: 'alibaba', icon: '☁️', color: '#FFE0CC' },
+    { id: 'moonshot-v1-32k', name: 'Kimi 32K', provider: 'moonshot', icon: '🌙', color: '#E8E0F5' },
+    { id: 'glm-4-plus', name: 'GLM 4 Plus', provider: 'zhipu', icon: '🧠', color: '#E8DFF5' },
+    { id: 'abab6.5s-chat', name: 'MiniMax 6.5s', provider: 'minimax', icon: '🪀', color: '#FFDCE5' },
+    { id: 'hunyuan-pro', name: '混元 Pro', provider: 'tencent', icon: '🐧', color: '#D0F0FF' },
+    { id: 'deepseek-chat', name: 'DeepSeek V3', provider: 'deepseek', icon: '🐳', color: '#E0F0E8' },
+    { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', icon: '💙', color: '#D8EBFF' },
+    { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', provider: 'google', icon: '🌟', color: '#D6E4FF' },
+  ],
+  podcast: [
+    { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+    { id: 'qwen-max', name: '通义千问 Max', provider: 'alibaba', icon: '☁️', color: '#FFE0CC' },
+    { id: 'moonshot-v1-32k', name: 'Kimi 32K', provider: 'moonshot', icon: '🌙', color: '#E8E0F5' },
+    { id: 'abab6.5s-chat', name: 'MiniMax 6.5s (Audio)', provider: 'minimax', icon: '🪀', color: '#FFDCE5' },
+    { id: 'gpt-4o', name: 'GPT-4o (Voice)', provider: 'openai', icon: '💙', color: '#D8EBFF' },
+  ],
+  video: [
+    { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+    { id: 'qwen-vl-max', name: '通义千问 VL Max', provider: 'alibaba', icon: '☁️', color: '#FFE0CC' },
+    { id: 'glm-4v', name: 'GLM 4V', provider: 'zhipu', icon: '🧠', color: '#E8DFF5' },
+    { id: 'claude-3-5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'anthropic', icon: '🟢', color: '#D4F0E5' },
+  ],
+  image: [
+    { id: 'flux-pro', name: 'Flux.1 Pro', provider: 'custom', icon: '⚙️', color: '#E8DFF5' },
+    { id: 'wanx-v1', name: '通义万相', provider: 'alibaba', icon: '☁️', color: '#FFE0CC' },
+    { id: 'cogview-3', name: 'CogView-3', provider: 'zhipu', icon: '🧠', color: '#E8DFF5' },
+    { id: 'hunyuan-dit', name: '混元 DiT', provider: 'tencent', icon: '🐧', color: '#D0F0FF' },
+    { id: 'dalle-3', name: 'DALL·E 3', provider: 'openai', icon: '💙', color: '#D8EBFF' },
+  ],
+  llm: [
+    { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+    { id: 'qwen-max', name: '通义千问 Max', provider: 'alibaba', icon: '☁️', color: '#FFE0CC' },
+    { id: 'moonshot-v1-32k', name: 'Kimi 32K', provider: 'moonshot', icon: '🌙', color: '#E8E0F5' },
+    { id: 'glm-4-plus', name: 'GLM 4 Plus', provider: 'zhipu', icon: '🧠', color: '#E8DFF5' },
+    { id: 'deepseek-chat', name: 'DeepSeek V3', provider: 'deepseek', icon: '🐳', color: '#E0F0E8' },
+    { id: 'ernie-4-turbo', name: '文心 4.0 Turbo', provider: 'baidu', icon: '🐾', color: '#D8E8FF' },
+    { id: 'abab6.5s-chat', name: 'MiniMax 6.5s', provider: 'minimax', icon: '🪀', color: '#FFDCE5' },
+    { id: 'hunyuan-pro', name: '混元 Pro', provider: 'tencent', icon: '🐧', color: '#D0F0FF' },
+    { id: 'baichuan-3-turbo', name: 'Baichuan 3 Turbo', provider: 'baichuan', icon: '🌊', color: '#FFE4D6' },
+    { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', icon: '💙', color: '#D8EBFF' },
+    { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', provider: 'google', icon: '🌟', color: '#D6E4FF' },
+    { id: 'claude-3-opac', name: 'Claude 3 Opus', provider: 'anthropic', icon: '🟢', color: '#D4F0E5' },
+  ],
 }
 
 interface AppState {
@@ -37,6 +98,7 @@ interface AppState {
   selectedInspireItem: any | null
   modelConfigs: Record<ModelCategory, ModelConfig>
   modelConfigsLoaded: boolean
+  activeCategories: string[]
   setCurrentView: (view: string) => void
   toggleSidebar: () => void
   setCurrentPlatform: (platform: PlatformId) => void
@@ -44,14 +106,15 @@ interface AppState {
   setSelectedInspireItem: (item: any) => void
   setModelConfig: (category: ModelCategory, config: ModelConfig) => void
   loadModelConfigsFromBackend: () => Promise<void>
+  updateActiveCategories: (categories: string[]) => void
 }
 
 const DEFAULT_MODELS: Record<ModelCategory, ModelConfig> = {
-  copywriting: { id: 'claude', name: 'Claude Sonnet 3.5', provider: 'Anthropic', icon: '🟢', color: '#D4F0E5' },
-  podcast: { id: 'gpt4o', name: 'GPT-4o', provider: 'OpenAI', icon: '💙', color: '#D8EBFF' },
-  video: { id: 'claude', name: 'Claude Sonnet 3.5', provider: 'Anthropic', icon: '🟢', color: '#D4F0E5' },
-  image: { id: 'flux', name: 'Flux.1 Pro', provider: 'BFL', icon: '✨', color: '#E8DFF5' },
-  llm: { id: 'qwen', name: '通义千问 Max', provider: 'Alibaba', icon: '🔶', color: '#FFE8D0' },
+  copywriting: { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+  podcast: { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+  video: { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
+  image: { id: 'flux-pro', name: 'Flux.1 Pro', provider: 'custom', icon: '✨', color: '#E8DFF5' },
+  llm: { id: 'doubao-pro-32k', name: 'Doubao Pro 32K', provider: 'volcengine', icon: '🌋', color: '#FFE8D0' },
 }
 
 const DEFAULT_ACCOUNTS: Record<PlatformId, PlatformAccount | null> = {
@@ -71,6 +134,7 @@ export const useAppStore = create<AppState>()(
       selectedInspireItem: null,
       modelConfigs: DEFAULT_MODELS,
       modelConfigsLoaded: false,
+      activeCategories: ["全部", "推荐", "穿搭", "美食", "彩妆", "影视", "职场", "萌宠", "数码"],
       setCurrentView: (view) => set({ currentView: view }),
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setCurrentPlatform: (platform) => set({ currentPlatform: platform }),
@@ -89,22 +153,26 @@ export const useAppStore = create<AppState>()(
       })),
 
       /**
-       * 从后端 /config/models API 加载真实的模型配置到 Store。
-       * 后端返回的是脱敏摘要（不含 API Key），用于前端展示模型名/provider 等信息。
-       * 调用失败时静默降级，保留本地默认值。
+       * 从后端 /config/models API 加载真实的模型配置状态。
+       * 只有当后端明确提供了可用的 api_key 配置时，才更新对应域；
+       * 否则保留前端的 DEFAULT_MODELS （支持 Popover 手动指定）。
        */
       loadModelConfigsFromBackend: async () => {
         try {
           const response: any = await ConfigService.getModelConfigs()
           const data = response.data || response
-          if (!data) return
+          if (!data) {
+            set({ modelConfigsLoaded: true })
+            return
+          }
 
           const domains: ModelCategory[] = ['copywriting', 'podcast', 'video', 'image', 'llm']
           const updated = { ...get().modelConfigs }
 
           for (const domain of domains) {
             const cfg = data[domain]
-            if (cfg && cfg.model) {
+            // 仅在后端该领域有有效配置（has_endpoint 或 has_key）时，才应用后端状态，否则保留前端选择
+            if (cfg && cfg.model && (cfg.has_key || cfg.has_endpoint)) {
               const display = PROVIDER_DISPLAY[cfg.provider] || { icon: '🤖', color: '#F0F0F0' }
               updated[domain] = {
                 id: cfg.model,
@@ -122,6 +190,7 @@ export const useAppStore = create<AppState>()(
           set({ modelConfigsLoaded: true })
         }
       },
+      updateActiveCategories: (categories) => set({ activeCategories: categories }),
     }),
     {
       name: 'poster-ai-storage',

@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Input } from '@/components/ui/Input'
-import { ModelBadge } from '@/components/ui/ModelBadge'
 import { useAppStore } from '@/stores/appStore'
 
 const FOCUS_ASPECTS = [
@@ -202,7 +201,6 @@ export function ReplicateView() {
           <div className="bg-white border border-border rounded-[10px] p-5 h-full flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-4">
             <div className="flex justify-between items-center border-b border-border pb-3">
               <h3 className="text-[12.5px] font-semibold uppercase tracking-wide text-text-muted">✨ 一键生成的同款内容</h3>
-              <ModelBadge category="copywriting" />
             </div>
             <div className="text-[14px] text-[#444] whitespace-pre-wrap leading-[1.85]">
               {result.replicated_content || '基于原帖萃取的「步骤攻略型」结构与「亲密感召唤」语感，AI 已为你生成了以下防晒干货笔记：\n\n姐妹们！真的不骗你，夏天能不能白出一个度，防晒才是最大的隐藏王牌！...\n\n马上应用这些话术去发帖吧！'}

@@ -8,7 +8,6 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
-import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const TOPICS = [
   { text: '夏日防晒攻略', heat: '2340万 浏览 · ↑ 28%', hot: true },
@@ -187,10 +186,8 @@ export function GenerateView() {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <ModelBadge category="copywriting" />
               <div className="h-5 w-[1px] bg-border" />
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]">💾 保存草稿</Button>
                 <Button variant="primary" size="sm" className="!h-8 !px-4 text-[12px]">🚀 发布笔记</Button>
               </div>
             </div>

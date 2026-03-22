@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { useAppStore, ModelCategory, PlatformId } from '@/stores/appStore'
 import { ModelBadge } from '../ui/ModelBadge'
+import { Check } from 'lucide-react'
 import clsx from 'clsx'
 
 const titles: Record<string, string> = {
@@ -45,6 +47,22 @@ export default function Topbar() {
   const currentDomain = VIEW_TO_DOMAIN[currentView] || 'llm'
   const platformLabel = PLATFORM_LABELS[currentPlatform]
 
+  // 草稿保存模拟逻辑
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
+
+  const handleSaveDraft = () => {
+    if (saveState !== 'idle') return
+    setSaveState('saving')
+    // 模拟存到云端的过程
+    setTimeout(() => {
+      setSaveState('saved')
+      // 保持 2 秒后恢复初始状态
+      setTimeout(() => {
+        setSaveState('idle')
+      }, 2000)
+    }, 800)
+  }
+
   return (
     <header className="h-[60px] flex items-center justify-between px-[24px] flex-shrink-0 bg-background z-10 border-b border-border-light shadow-sm">
       <div className="flex items-center gap-2">
@@ -58,13 +76,37 @@ export default function Topbar() {
       </div>
       
       <div className="flex items-center gap-[16px]">
-        {/* Dynamic Model Badge based on Domain */}
-        <ModelBadge category={currentDomain} />
+        {/* Dynamic Model Badge based on Domain - Hidden in Inspire view per user request */}
+        {currentView !== 'inspire' && <ModelBadge category={currentDomain} />}
         
-        {/* Primary Action Button - Uses Platform Color */}
-        <button className="flex items-center justify-center h-[34px] px-[18px] bg-platform text-white rounded-[10px] text-[13px] font-bold hover:bg-platform-hover transition-all shadow-sm active:scale-95 leading-none">
-          保存草稿
-        </button>
+        {/* Primary Action Button - Hidden on Inspire view */}
+        {currentView !== 'inspire' && (
+          <button 
+            onClick={handleSaveDraft}
+            disabled={saveState !== 'idle'}
+            className={clsx(
+              "flex items-center justify-center h-[34px] px-[18px] text-white rounded-[10px] text-[13px] font-bold transition-all shadow-sm leading-none",
+              saveState === 'idle' ? "bg-platform hover:bg-platform-hover active:scale-95 cursor-pointer" : "",
+              saveState === 'saving' ? "bg-platform/70 cursor-wait" : "",
+              saveState === 'saved' ? "bg-[#34C759] cursor-default" : ""
+            )}
+            style={{ width: saveState === 'saved' ? '120px' : '96px' }}
+          >
+            {saveState === 'idle' && '保存草稿'}
+            {saveState === 'saving' && (
+              <div className="flex items-center gap-1.5">
+                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>保存中...</span>
+              </div>
+            )}
+            {saveState === 'saved' && (
+              <div className="flex items-center gap-1.5 animate-in fade-in zoom-in">
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>已存草稿</span>
+              </div>
+            )}
+          </button>
+        )}
       </div>
     </header>
   )

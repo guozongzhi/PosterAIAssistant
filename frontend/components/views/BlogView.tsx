@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/Input'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Textarea'
-import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const BLOG_TYPES = [
   { icon: '📚', name: '经验分享' },
@@ -182,10 +181,8 @@ export function BlogView() {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <ModelBadge category="copywriting" />
               <div className="h-5 w-[1px] bg-border" />
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]">💾 保存草稿</Button>
                 <Button variant="primary" size="sm" className="!h-8 !px-4 text-[12px]">🚀 发布文章</Button>
               </div>
             </div>

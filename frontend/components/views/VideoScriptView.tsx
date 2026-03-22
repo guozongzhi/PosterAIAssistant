@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/Input'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Textarea'
-import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const VIDEO_TYPES = [
   '📱 短视频 60s', '⚡ 快剪 15s', '🎥 中视频 5min', '📺 长视频 20min', '📷 Vlog', '🔧 教程视频', '🔍 测评视频'
@@ -178,10 +177,8 @@ export function VideoScriptView() {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <ModelBadge category="video" />
               <div className="h-5 w-[1px] bg-border" />
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]">💾 保存草稿</Button>
                 <Button variant="primary" size="sm" className="!h-8 !px-4 text-[12px]">🚀 发布脚本</Button>
               </div>
             </div>

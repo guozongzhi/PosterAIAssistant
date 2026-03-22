@@ -2,14 +2,17 @@
 
 import React, { useState, useEffect } from 'react'
 import { MCPService } from '@/services/api'
+import clsx from 'clsx'
 import { MCPFeedItem } from '@/types/api'
 import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
+import { RotateCw, User, Copy } from 'lucide-react'
 
 import { useAppStore } from '@/stores/appStore'
-import { ModelBadge } from '@/components/ui/ModelBadge'
+import { CategoryManageModal } from '@/components/modals/CategoryManageModal'
+import { Settings2 } from 'lucide-react'
 
-const CATEGORIES = ["全部", "穿搭", "美妆", "美食", "旅行", "数码", "影视", "职场", "萌宠"]
+// CATEGORIES constant removed, now managed via appStore.activeCategories
 const COLOR_CLASSES = [
   'after:bg-[#FF2442]',
   'after:bg-[#FF6B47]',
@@ -20,15 +23,24 @@ const COLOR_CLASSES = [
 ]
 
 export function InspireView() {
-  const { user, setCurrentView, setSelectedInspireItem } = useAppStore()
+  const { currentPlatform, accounts, setCurrentView, setSelectedInspireItem, activeCategories } = useAppStore()
+  const user = accounts[currentPlatform]
   const [activeCategory, setActiveCategory] = useState("全部")
   const [items, setItems] = useState<MCPFeedItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [isManageModalOpen, setIsManageModalOpen] = useState(false)
   
+  // 监听分类列表变化，如果当前分类被移除，回退到 "全部"
+  useEffect(() => {
+    if (!activeCategories.includes(activeCategory)) {
+        setActiveCategory("全部")
+    }
+  }, [activeCategories])
+
   // 监听分类切换或登录状态变化，自动重载列表
   useEffect(() => {
     fetchFeed(activeCategory)
-  }, [activeCategory, user?.is_logged_in])
+  }, [activeCategory, user?.isConnected, currentPlatform])
 
   const fetchFeed = async (category: string) => {
     try {
@@ -63,39 +75,37 @@ export function InspireView() {
 
   return (
     <div className="flex flex-col bg-background h-full overflow-hidden">
-      {/* Global Header synchronized with other views */}
-      <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
-        <div className="flex items-center gap-3">
-          <h2 className="text-[15px] font-bold text-text-main">灵感发现</h2>
-          <div className="h-4 w-[1px] bg-border mx-1" />
-          <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            全网热搜 · 实时同步
-          </span>
-        </div>
-        <div className="flex items-center gap-4">
-          <ModelBadge category="llm" />
-          <div className="h-5 w-[1px] bg-border" />
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" className="!h-8 !px-3 text-[12px]" onClick={() => fetchFeed(activeCategory)}>🔄 刷新热榜</Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Body Content Area */}
-      <div className="overflow-y-auto p-5 flex flex-col gap-4 flex-1 custom-scrollbar">
-        {/* Filters */}
-        <div className="flex gap-2 flex-wrap mb-1">
-          {CATEGORIES.map(cat => (
-            <Chip 
-              key={cat} 
-              variant="pill" 
-              active={activeCategory === cat}
-              onClick={() => setActiveCategory(cat)}
+      {/* Body Content Area - Top Header removed as per user request to avoid redundancy with Topbar */}
+      <div className="overflow-y-auto p-5 flex flex-col gap-5 flex-1 custom-scrollbar">
+        {/* Filters and Actions */}
+        <div className="flex items-center justify-between gap-4 mb-1">
+          <div className="flex items-center gap-2 flex-wrap flex-1">
+            {activeCategories.map(cat => (
+              <Chip 
+                key={cat} 
+                variant="pill" 
+                active={activeCategory === cat}
+                onClick={() => setActiveCategory(cat)}
+              >
+                {cat}
+              </Chip>
+            ))}
+            {/* Manage Categories Button */}
+            <button 
+                onClick={() => setIsManageModalOpen(true)}
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-bg-secondary text-text-muted hover:bg-platform/10 hover:text-platform transition-all border border-border/50 group/manage"
+                title="管理我的频道"
             >
-              {cat}
-            </Chip>
-          ))}
+                <Settings2 className="w-4 h-4 group-hover/manage:rotate-90 transition-transform duration-500" />
+            </button>
+          </div>
+          <button 
+            onClick={() => fetchFeed(activeCategory)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-text-secondary hover:bg-bg-secondary hover:text-primary transition-all border border-transparent hover:border-border-light active:scale-95 flex-shrink-0"
+          >
+            <RotateCw className={clsx("w-3.5 h-3.5", isLoading && "animate-spin")} />
+            刷新热榜
+          </button>
         </div>
 
         {/* Content Grid */}
@@ -104,7 +114,7 @@ export function InspireView() {
         ) : items.length === 0 ? (
           <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="bg-white rounded-[10px] border border-border p-12" />
         ) : (
-          <div className="grid grid-cols-2 gap-3 pb-4">
+          <div className="grid grid-cols-3 gap-4 pb-4">
             {items.map((item, index) => {
               const bgClass = COLOR_CLASSES[index % COLOR_CLASSES.length]
               const heatLevel = Math.max(1, Math.min(5, Math.ceil((item.likes || 0) / 10000)))
@@ -129,60 +139,65 @@ export function InspireView() {
                   
                   {/* 封面图区域 */}
                   {item.cover_url && (
-                    <div className="w-full aspect-[4/3] relative overflow-hidden bg-gray-50 flex-shrink-0">
+                    <div className="w-full aspect-[3/4] relative overflow-hidden bg-gray-50 flex-shrink-0 group/img">
                       <img 
                         src={item.cover_url} 
                         alt={item.title} 
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
                       />
-                      <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-md text-white text-[11px] font-bold px-2 py-0.5 rounded-[6px] shadow-sm tracking-wide">
+                      
+                      {/* Overlay: TOP Label */}
+                      <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-white text-[11px] font-bold px-2 py-0.5 rounded-[6px] shadow-sm tracking-wide z-10 transition-transform group-hover:scale-105">
                         TOP {index + 1}
                       </div>
+
+                      {/* Overlay: Action Buttons (Embedded inside preview as links) */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-end p-4 gap-3">
+                        <button 
+                          onClick={(e) => handleUseItem(item, e)}
+                          className="w-full bg-white text-primary rounded-[10px] py-2.5 text-[13px] font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-primary hover:text-white transition-all transform translate-y-4 group-hover:translate-y-0"
+                        >
+                          <Copy className="w-4 h-4" />
+                          复刻爆款笔记
+                        </button>
+                      </div>
+
                       {item.note_type === 'video' && (
-                        <div className="absolute top-2 right-2 bg-black/40 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+                        <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-sm rounded-full p-2 shadow-sm z-10">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
                         </div>
                       )}
                     </div>
                   )}
 
-                  {/* 详情与操作区 */}
-                  <div className="p-3.5 flex flex-col flex-1 z-10">
-                    <div className="text-[13.5px] font-semibold mb-2 line-clamp-2 text-text-main group-hover:text-primary transition-colors leading-[1.45]">
+                  {/* 详情区 */}
+                  <div className="p-4 flex flex-col flex-1 z-10">
+                    <div className="text-[14px] font-bold mb-3 line-clamp-2 text-text-main leading-[1.5] group-hover:text-primary transition-colors h-[42px]">
                       {item.title || '无标题热门笔记'}
                     </div>
                     
-                    <div className="flex items-center justify-between mt-auto mb-3">
-                      <div className="flex items-center gap-1.5 flex-1 min-w-0 pr-2">
+                    <div className="flex items-center justify-between mt-auto">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
                         {item.author_avatar ? (
-                          <img src={item.author_avatar} referrerPolicy="no-referrer" className="w-5 h-5 rounded-full object-cover border border-border" alt="author" />
+                          <div className="relative w-6 h-6 flex-shrink-0">
+                            <img src={item.author_avatar} referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover ring-2 ring-background border border-border/50" alt="author" />
+                          </div>
                         ) : (
-                          <div className="w-5 h-5 rounded-full bg-gray-200 border border-border flex-shrink-0" />
+                          <div className="w-6 h-6 rounded-full bg-bg-secondary border border-border flex-shrink-0 flex items-center justify-center">
+                            <User className="w-3 h-3 text-text-muted" />
+                          </div>
                         )}
-                        <span className="text-[11px] text-text-muted line-clamp-1">{item.author_name}</span>
+                        <span className="text-[12px] font-medium text-text-secondary truncate group-hover:text-text-main transition-colors">{item.author_name}</span>
                       </div>
                       
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <div className="flex gap-[1px] items-center">
-                          {[1, 2, 3, 4, 5].map(level => (
-                            <div 
-                              key={level} 
-                              className={`w-1 h-2.5 rounded-[1px] ${level <= heatLevel ? 'bg-primary' : 'bg-[#FFD6DC]'}`} 
-                            />
-                          ))}
-                        </div>
-                        <span className="text-[10px] font-bold text-primary">{formatLikes(item.likes)} 赞</span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-[11px] font-bold text-primary flex items-center gap-1">
+                          <span className="opacity-70">❤️</span>
+                          {formatLikes(item.likes)}
+                        </span>
                       </div>
                     </div>
-
-                    <button 
-                      onClick={(e) => handleUseItem(item, e)}
-                      className="bg-primary-light text-primary border border-[#FFD6DC] rounded-[8px] py-[6px] px-2.5 text-[11.5px] font-medium transition-all duration-200 w-full hover:bg-primary hover:text-white hover:border-primary flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md"
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2l.5-.5a4.03 4.03 0 0 0 2.56-1.04l8.26-8.26a2.14 2.14 0 1 0-3-3L7.56 15a4.03 4.03 0 0 0-1.04 2.56l-.5.5Z"/><path d="m14 7 3 3"/></svg>
-                      复制爆款框架
-                    </button>
                   </div>
                 </div>
               )
@@ -190,6 +205,11 @@ export function InspireView() {
           </div>
         )}
       </div>
+
+      <CategoryManageModal 
+        isOpen={isManageModalOpen} 
+        onClose={() => setIsManageModalOpen(false)} 
+      />
     </div>
   )
 }

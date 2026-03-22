@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Textarea } from '@/components/ui/Textarea'
 import { LoadingState } from '@/components/ui/Spinner'
-import { ModelBadge } from '@/components/ui/ModelBadge'
 
 const AVATARS = [
   { id: 'av1', name: '小雅', hot: true, color: 'from-[#FFB2C3] to-[#FFD6E8]' },
@@ -160,7 +159,6 @@ export function DigitalHumanView() {
           <div className="flex items-center gap-2">
             <h2 className="text-[14px] font-bold text-text-main">视频预览</h2>
           </div>
-          <ModelBadge category="video" />
         </div>
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
@@ -232,7 +230,6 @@ export function DigitalHumanView() {
           </Card>
 
           <div className="mt-auto space-y-2">
-            <Button variant="ghost" className="w-full text-xs py-2">💾 保存草稿箱</Button>
             <Button variant="primary" className="w-full text-xs py-2">🚀 发布到小红书</Button>
           </div>
           <div className="h-2" />
