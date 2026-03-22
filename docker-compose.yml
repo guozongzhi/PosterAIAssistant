@@ -22,9 +22,9 @@ services:
     ports:
       - "18060:18060"
     environment:
-      - COOKIES_PATH=/app/data/cookies.json
+      - COOKIES_PATH=/app/user_config/cookies.json
     volumes:
-      - ./Skills/data:/app/data
+      - ./user_config:/app/user_config
     depends_on:
       - redis
 

@@ -212,7 +212,15 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
             </button>
           </div>
           
-          <p className="mt-4 text-center text-[11px] text-text-muted opacity-60">
+          <div className="mt-6 p-4 rounded-2xl bg-orange-50/50 border border-orange-100 flex items-start gap-3">
+            <AlertCircle className="w-4 h-4 text-orange-500 mt-0.5" />
+            <div className="text-[11px] text-orange-800 leading-relaxed font-medium">
+              <span className="font-bold block mb-0.5">安全与持久化提示</span>
+              您的 Session 令牌将以加密形式持久化在根目录的 <code className="bg-orange-100 px-1 rounded mx-0.5 font-mono">user_config/cookies.json</code> 中。如果不再使用本工具，建议及时手动删除该文件以确保存放安全。
+            </div>
+          </div>
+          
+          <p className="mt-4 text-center text-[10px] text-text-muted opacity-40">
             连接成功后，Poster AI 的所有分发能力将对该账号开放。
           </p>
         </div>
