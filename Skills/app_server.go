@@ -45,6 +45,8 @@ func (s *AppServer) Start(port string) error {
 	mux.HandleFunc("/api/v1/login/qrcode", s.wrapHandler(s.handleRESTGetLoginQrcode))
 	// 个人资料
 	mux.HandleFunc("/api/v1/user/me", s.wrapHandler(s.handleRESTGetMyProfile))
+	// 导入 Cookie
+	mux.HandleFunc("/api/v1/login/cookies", s.wrapHandler(s.handleRESTImportCookies))
 	// 退出登录
 	mux.HandleFunc("/api/v1/user/logout", s.wrapHandler(s.handleRESTLogout))
 	// 同步资料
@@ -162,4 +164,14 @@ func (s *AppServer) handleRESTLogout(r *http.Request) (interface{}, error) {
 
 func (s *AppServer) handleRESTSync(r *http.Request) (interface{}, error) {
 	return s.xiaohongshuService.GetMyProfile(r.Context())
+}
+
+func (s *AppServer) handleRESTImportCookies(r *http.Request) (interface{}, error) {
+	var body struct {
+		CookieString string `json:"cookie_string"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		return nil, err
+	}
+	return nil, s.xiaohongshuService.ImportCookiesFromString(body.CookieString)
 }
