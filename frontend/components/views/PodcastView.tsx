@@ -57,7 +57,7 @@ export function PodcastView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[276px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[276px] xl:w-full shrink-0">
+      <div className="panel-left w-[276px] xl:w-full shrink-0">
         
         {/* Topic Section */}
         <div>
@@ -73,7 +73,7 @@ export function PodcastView() {
             {['AI创业', '财务自由', '大厂故事'].map((hot, idx) => (
               <React.Fragment key={hot}>
                 <span 
-                  className="text-[10.5px] text-primary cursor-pointer hover:underline"
+                  className="text-[10.5px] text-platform cursor-pointer hover:underline"
                   onClick={() => setTopic(hot)}
                 >
                   {hot}
@@ -92,8 +92,8 @@ export function PodcastView() {
               <div 
                 key={t.name}
                 onClick={() => setPodcastType(t.name)}
-                className={`flex flex-col items-center py-2.5 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${podcastType === t.name ? 'border-primary bg-primary-light text-primary' : 'border-border'}`}
+                className={`flex flex-col items-center py-2.5 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${podcastType === t.name ? 'border-platform bg-platform-light text-platform' : 'border-border'}`}
               >
                 <div className="text-lg mb-0.5">{t.icon}</div>
                 <div className="text-[11px] font-medium text-text-secondary">{t.name}</div>
@@ -110,8 +110,8 @@ export function PodcastView() {
               <div 
                 key={d.label}
                 onClick={() => setDuration(d.label)}
-                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${duration === d.label ? 'border-primary bg-primary-light' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${duration === d.label ? 'border-platform bg-platform-light' : 'border-border'}`}
               >
                 <div className="text-[12px] font-medium text-text-main">{d.label}</div>
                 <div className="text-[9px] text-text-muted">{d.sub}</div>
@@ -127,7 +127,7 @@ export function PodcastView() {
             {guests.map(g => (
               <div key={g.id} className="flex items-center gap-3 p-2.5 bg-secondary rounded-[10px] border border-border group">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-white text-[13px] shrink-0
-                  ${g.isHost ? 'bg-primary' : 'bg-[#1E6BB8]'}`}>
+                  ${g.isHost ? 'bg-platform' : 'bg-[#1E6BB8]'}`}>
                   {g.name[0]}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -135,7 +135,7 @@ export function PodcastView() {
                   <div className="text-[10px] text-text-muted truncate">{g.role}</div>
                 </div>
                 {g.isHost ? (
-                  <span className="text-[10px] font-bold text-primary/60 px-2">必选</span>
+                  <span className="text-[10px] font-bold text-platform/60 px-2">必选</span>
                 ) : (
                   <button 
                     onClick={() => removeGuest(g.id)}
@@ -148,7 +148,7 @@ export function PodcastView() {
             ))}
             <button 
               onClick={addGuest}
-              className="py-2.5 border-2 border-dashed border-border rounded-[10px] text-[12px] text-text-muted hover:border-primary hover:text-primary hover:bg-primary/5 transition-all font-medium"
+              className="py-2.5 border-2 border-dashed border-border rounded-[10px] text-[12px] text-text-muted hover:border-platform hover:text-platform hover:bg-platform/5 transition-all font-medium"
             >
               ＋ 添加嘉宾
             </button>
@@ -179,7 +179,7 @@ export function PodcastView() {
             ].map(opt => (
               <label key={opt.id} className="flex items-center justify-between group cursor-pointer">
                 <span className="text-[12px] text-text-secondary group-hover:text-text-main transition-colors">{opt.label}</span>
-                <input type="checkbox" defaultChecked={opt.checked} className="accent-primary w-3.5 h-3.5" />
+                <input type="checkbox" defaultChecked={opt.checked} className="accent-platform w-3.5 h-3.5" />
               </label>
             ))}
           </div>
@@ -191,9 +191,9 @@ export function PodcastView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state !== 'empty' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">生成结果</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -217,23 +217,23 @@ export function PodcastView() {
             icon="🎙️" 
             title="填写主题，AI 生成完整播客" 
             subTitle="对话台词 · 问题清单 · 配乐方案 支持多嘉宾角色"
-            className="bg-white rounded-[10px] border border-border" 
+            className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
           />
         ) : state === 'generating' ? (
-          <LoadingState text="AI 正在分饰多角，撰写带有场景感的播客脚本..." className="bg-white rounded-[10px] border border-border" />
+          <LoadingState text="AI 正在分饰多角，撰写带有场景感的播客脚本..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
         ) : (
           <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full pb-4">
             
             {/* Playback Controls */}
             <Card className="bg-[#111] text-white">
               <CardBody padding="sm" className="flex items-center gap-4">
-                <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white cursor-pointer hover:scale-105 transition-transform">
+                <div className="w-10 h-10 bg-platform rounded-full flex items-center justify-center text-white cursor-pointer hover:scale-105 transition-transform">
                   ▶
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-semibold mb-1 truncate">AI 播客试听预览 - {topic}</div>
-                  <div className="h-1 bg-white/20 rounded-full w-full">
-                    <div className="h-full bg-primary rounded-full w-[20%]" />
+                  <div className="h-1 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/20 rounded-full w-full">
+                    <div className="h-full bg-platform rounded-full w-[20%]" />
                   </div>
                 </div>
                 <div className="text-[11px] font-mono text-white/60">02:45 / 15:00</div>
@@ -252,9 +252,9 @@ export function PodcastView() {
               <CardBody className="flex-1 overflow-y-auto p-4 custom-scrollbar">
                 <div className="space-y-6">
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-[11px] font-bold text-white shrink-0">主</div>
+                    <div className="w-8 h-8 rounded-full bg-platform flex items-center justify-center text-[11px] font-bold text-white shrink-0">主</div>
                     <div className="flex-1 bg-secondary p-3 rounded-r-[12px] rounded-bl-[12px]">
-                      <div className="text-[11px] font-bold text-primary mb-1">主持人</div>
+                      <div className="text-[11px] font-bold text-platform mb-1">主持人</div>
                       <div className="text-[12.5px] leading-[1.7] text-text-main">
                         （背景音乐渐入）欢迎收听本期节目。今天我们要聊的话题非常现实，但也充满希望 —— 30岁，职场的下半场，我们该如何重新定义自己的职业方向？
                       </div>
@@ -272,9 +272,9 @@ export function PodcastView() {
                   </div>
 
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-[11px] font-bold text-white shrink-0">主</div>
+                    <div className="w-8 h-8 rounded-full bg-platform flex items-center justify-center text-[11px] font-bold text-white shrink-0">主</div>
                     <div className="flex-1 bg-secondary p-3 rounded-r-[12px] rounded-bl-[12px]">
-                      <div className="text-[11px] font-bold text-primary mb-1">主持人</div>
+                      <div className="text-[11px] font-bold text-platform mb-1">主持人</div>
                       <div className="text-[12.5px] leading-[1.7] text-text-main">
                         很有道理。那么对于一个在大厂待了五年的年轻人来说，转向初创型公司，或者是尝试副业创业，你觉得最大的挑战是什么？
                       </div>

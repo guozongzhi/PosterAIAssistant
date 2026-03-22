@@ -1,63 +1,60 @@
 import React from 'react'
 
-interface ChipProps extends React.HTMLAttributes<HTMLDivElement> {
+type ChipProps = {
+  children: React.ReactNode
   active?: boolean
-  emoji?: string
+  onClick?: () => void
+  onRemove?: () => void
   variant?: 'default' | 'pill' | 'tag' | 'len'
+  className?: string
 }
 
-export function Chip({ className = '', active, emoji, variant = 'default', children, ...props }: ChipProps) {
-  
+export function Chip({ children, active, onClick, onRemove, variant = 'default', className = '' }: ChipProps) {
   if (variant === 'pill') {
     return (
-      <div 
-        className={`border rounded-full py-1 px-3 text-[11.5px] cursor-pointer transition-all duration-150 inline-flex items-center justify-center
-          ${active 
-            ? 'border-primary bg-primary-light text-primary font-medium' 
-            : 'border-border bg-secondary text-text-secondary hover:border-[#FFD6DC] hover:text-primary'} ${className}`}
-        {...props}
+      <button
+        onClick={onClick}
+        className={`px-4 py-1.5 rounded-full text-[12.5px] font-bold transition-all duration-300 whitespace-nowrap active:scale-95
+                   ${active 
+                     ? 'bg-platform text-white shadow-md shadow-platform/20 translate-y-[-1px]' 
+                     : 'bg-white text-text-secondary hover:bg-platform/5 hover:text-platform border border-border/80 hover:border-platform/30'} ${className}`}
       >
         {children}
-      </div>
-    )
-  }
-
-  if (variant === 'tag') {
-    return (
-      <div 
-        className={`bg-primary-light text-[#C41E35] text-[11px] rounded-md py-[3px] px-[9px] font-medium cursor-pointer transition-all duration-150 border border-transparent hover:bg-[#FFD6DC] hover:border-primary inline-flex items-center justify-center ${className}`}
-        {...props}
-      >
-        {children}
-      </div>
+      </button>
     )
   }
 
   if (variant === 'len') {
     return (
-      <div 
-        className={`flex-1 text-center border rounded-[7px] py-1.5 px-1 text-[11px] cursor-pointer transition-all duration-150
-          ${active 
-            ? 'border-primary bg-primary-light text-primary font-medium' 
-            : 'border-border bg-secondary text-text-secondary hover:border-[#FFD6DC] hover:text-primary'} ${className}`}
-        {...props}
+      <button
+        onClick={onClick}
+        className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all duration-300 border-2 active:scale-95
+                   ${active 
+                     ? 'border-platform bg-platform/10 text-platform shadow-sm' 
+                     : 'border-border bg-white text-text-secondary hover:border-border-light hover:bg-bg-hover'} ${className}`}
       >
         {children}
-      </div>
+      </button>
     )
   }
 
-  // Default block chip (used in grids)
   return (
     <div 
-      className={`border rounded-lg py-[7px] px-1.5 text-center cursor-pointer transition-all duration-150 text-[11.5px] flex flex-col items-center justify-center
-        ${active 
-          ? 'border-primary bg-primary-light text-primary font-medium' 
-          : 'border-border bg-secondary text-text-secondary hover:border-[#FFD6DC] hover:bg-primary-light hover:text-primary'} ${className}`}
-      {...props}
+      onClick={onRemove ? undefined : onClick}
+      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12px] transition-all duration-300 border backdrop-blur-sm
+                 ${active 
+                   ? 'bg-platform/10 border-platform/40 text-platform font-bold shadow-sm' 
+                   : 'bg-white/80 border-border/60 text-text-secondary font-medium hover:border-platform/30 hover:bg-platform/5 hover:text-platform cursor-pointer'} ${className}`}
     >
-      {emoji && <span className="text-[15px] block mb-[3px]">{emoji}</span>}
-      {children}
+      <div className="flex-1 truncate">{children}</div>
+      {onRemove && (
+        <div 
+          onClick={(e) => { e.stopPropagation(); onRemove(); }}
+          className="w-4 h-4 flex items-center justify-center rounded-full hover:bg-platform hover:text-white cursor-pointer transition-colors"
+        >
+          ×
+        </div>
+      )}
     </div>
   )
 }

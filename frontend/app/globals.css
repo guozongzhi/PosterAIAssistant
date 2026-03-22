@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* 主色调变更为产品独立的中性品牌色 (Indigo) */
+    /* 主色调 — 产品独立品牌色 (Indigo) */
     --primary: #6366F1;
     --primary-hover: #4F46E5;
     --primary-light: #EEF2FF;
@@ -14,15 +14,37 @@
     --platform-accent-hover: var(--primary-hover);
     --platform-accent-light: var(--primary-light);
 
-    --bg-main: #FAFAFA;
-    --bg-card: #FFFFFF;
-    --bg-secondary: #F4F4F4;
-    --bg-hover: #F0F0F0;
-    --text-main: #333333;
-    --text-secondary: #666666;
-    --text-muted: #999999;
-    --border: #EBEBEB;
-    --border-light: #F5F5F5;
+    /* 背景层次 */
+    --bg-main: #F4F5F8;
+    --bg-card: rgba(255, 255, 255, 0.7);
+    --bg-secondary: rgba(0, 0, 0, 0.03);
+    --bg-hover: rgba(0, 0, 0, 0.05);
+
+    /* 侧边栏浅色高级灰体系 */
+    --sidebar-bg: #F8F9FA;
+    --sidebar-bg-hover: rgba(0,0,0,0.03);
+    --sidebar-bg-active: rgba(0,0,0,0.05);
+    --sidebar-text: #4B5563;
+    --sidebar-text-active: #111827;
+    --sidebar-text-muted: #9CA3AF;
+    --sidebar-border: rgba(0, 0, 0, 0.06);
+    --sidebar-glow: rgba(99,102,241,0.04);
+
+    /* 文字 */
+    --text-main: #1A1A2E;
+    --text-secondary: #555770;
+    --text-muted: #8E8EA0;
+
+    /* 边框 */
+    --border: rgba(0, 0, 0, 0.06);
+    --border-light: rgba(0, 0, 0, 0.03);
+
+    /* 阴影层级 */
+    --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.03);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.06);
+    --shadow-glow: 0 0 20px rgba(99,102,241,0.15);
   }
 
   /* 平台主题配置 */
@@ -30,24 +52,32 @@
     --platform-accent: #FF2442;
     --platform-accent-hover: #E61E38;
     --platform-accent-light: #FFF0F2;
+    --sidebar-glow: rgba(255,36,66,0.12);
+    --shadow-glow: 0 0 20px rgba(255,36,66,0.12);
   }
 
   [data-platform="douyin"] {
-    --platform-accent: #000000;
-    --platform-accent-hover: #1A1A1A;
-    --platform-accent-light: #F2F2F2;
+    --platform-accent: #25F4EE;
+    --platform-accent-hover: #1ED8D3;
+    --platform-accent-light: #F0FFFE;
+    --sidebar-glow: rgba(37,244,238,0.12);
+    --shadow-glow: 0 0 20px rgba(37,244,238,0.12);
   }
 
   [data-platform="zhihu"] {
     --platform-accent: #0066FF;
     --platform-accent-hover: #005CE6;
     --platform-accent-light: #E5F0FF;
+    --sidebar-glow: rgba(0,102,255,0.12);
+    --shadow-glow: 0 0 20px rgba(0,102,255,0.12);
   }
 
   [data-platform="weibo"] {
     --platform-accent: #E6162D;
     --platform-accent-hover: #CC1428;
     --platform-accent-light: #FCE8EA;
+    --sidebar-glow: rgba(230,22,45,0.12);
+    --shadow-glow: 0 0 20px rgba(230,22,45,0.12);
   }
 
   body {
@@ -58,9 +88,86 @@
 }
 
 @layer components {
-  /* 按需定制的一些基于 Tailwind 覆盖不了的复杂 UI (如 scrollbar) */
+  /* 精致滚动条 */
   .custom-scrollbar::-webkit-scrollbar {
-    width: 0;
-    height: 0;
+    width: 4px;
+    height: 4px;
   }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.12);
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(0,0,0,0.2);
+  }
+
+  /* 侧边栏滚动条 */
+  .sidebar-scrollbar::-webkit-scrollbar {
+    width: 3px;
+  }
+  .sidebar-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+  }
+
+  /* 左侧面板统一风格 */
+  .panel-left {
+    @apply bg-white/40 border-r border-border overflow-y-auto p-4 flex flex-col gap-5;
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    box-shadow: 1px 0 20px rgba(0,0,0,0.02);
+  }
+
+  /* 结果区顶栏统一风格 */
+  .result-topbar {
+    @apply bg-white/30 border-b border-border px-6 py-3 flex items-center justify-between shrink-0;
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+}
+
+@layer utilities {
+  /* Shimmer 光泽动效 */
+  .shimmer {
+    background: linear-gradient(
+      110deg,
+      transparent 33%,
+      rgba(255,255,255,0.15) 50%,
+      transparent 67%
+    );
+    background-size: 300% 100%;
+    animation: shimmer 2.5s infinite linear;
+  }
+}
+
+/* 全局 Keyframes */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes wave {
+  0%, 100% { height: 30%; }
+  50% { height: 100%; }
+}
+
+@keyframes progress {
+  0% { width: 0; }
+  100% { width: 100%; }
 }

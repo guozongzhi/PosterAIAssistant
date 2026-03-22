@@ -1,51 +1,47 @@
 import React from 'react'
+import { Loader2 } from 'lucide-react'
+import clsx from 'clsx'
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'ghost' | 'action'
-  size?: 'default' | 'sm' | 'action'
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'action'
+  size?: 'sm' | 'md' | 'lg' | 'icon'
   isLoading?: boolean
   icon?: React.ReactNode
 }
 
-export function Button({
-  className = '',
-  variant = 'primary',
-  size = 'default',
-  isLoading,
-  icon,
-  children,
-  disabled,
-  ...props
-}: ButtonProps) {
-  const baseClasses = 'inline-flex items-center justify-center font-medium transition-all duration-150 ease-in-out whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-  
-  const variants = {
-    primary: 'bg-primary text-white hover:bg-[#D91C38] hover:-translate-y-[1px] hover:shadow-[0_3px_10px_rgba(255,36,66,0.3)] active:translate-y-0',
-    ghost: 'bg-transparent text-text-secondary border border-border hover:bg-primary-light hover:text-primary hover:border-[#FFD6DC]',
-    action: 'bg-primary text-white w-full font-semibold hover:bg-[#D91C38] hover:-translate-y-[1px] hover:shadow-[0_4px_14px_rgba(255,36,66,0.3)] active:translate-y-0 flex gap-2'
-  }
-  
-  const sizes = {
-    default: 'rounded-[7px] py-[7px] px-4 text-xs',
-    sm: 'rounded-md py-[3px] px-2.5 text-[11px]',
-    action: 'rounded-[10px] p-[11px] text-[13px]'
-  }
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant = 'primary', size = 'md', isLoading = false, children, disabled, ...props }, ref) => {
+    const baseStyles = "inline-flex items-center justify-center font-bold transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]"
+    
+    // 使用平台变量重构色彩
+    const variants = {
+      primary: "bg-platform hover:bg-platform-hover text-white shadow-sm hover:shadow-md focus:ring-platform/50",
+      action: "bg-gradient-to-r from-platform to-platform-hover text-white shadow-glow hover:shadow-[0_0_25px_var(--platform-accent)] hover:-translate-y-0.5 focus:ring-platform/50",
+      secondary: "bg-bg-main text-text-main hover:bg-bg-hover hover:text-platform border border-border/50 focus:ring-bg-hover",
+      outline: "border-[1.5px] border-border bg-transparent hover:bg-platform/5 hover:border-platform/30 text-text-main hover:text-platform focus:ring-platform/20",
+      ghost: "bg-transparent hover:bg-platform/10 text-text-secondary hover:text-platform focus:ring-platform/20",
+      danger: "bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 focus:ring-red-500/50",
+    }
 
-  const selectedVariant = variants[variant]
-  const selectedSize = size === 'action' ? sizes.action : sizes[size]
-  
-  return (
-    <button
-      className={`${baseClasses} ${selectedVariant} ${selectedSize} ${className}`}
-      disabled={disabled || isLoading}
-      {...props}
-    >
-      {isLoading ? (
-        <span className="w-4 h-4 border-[2px] border-[#FFD6DC] border-t-primary rounded-full animate-spin mr-2" />
-      ) : icon ? (
-        <span className="mr-1.5 flex items-center">{icon}</span>
-      ) : null}
-      {children}
-    </button>
-  )
-}
+    const sizes = {
+      sm: "h-8 px-3 text-[12px] rounded-lg",
+      md: "h-10 px-5 text-[13px] rounded-xl",
+      lg: "h-12 px-8 text-[15px] rounded-2xl",
+      icon: "h-9 w-9 rounded-xl",
+    }
+
+    return (
+      <button
+        ref={ref}
+        disabled={disabled || isLoading}
+        className={clsx(baseStyles, variants[variant], sizes[size], className)}
+        {...props}
+      >
+        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {!isLoading && props.icon && <span className="mr-2">{props.icon}</span>}
+        {children}
+      </button>
+    )
+  }
+)
+Button.displayName = 'Button'

@@ -35,7 +35,7 @@ export function ImageAIView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] w-[270px] xl:w-full shrink-0">
+      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] w-[270px] xl:w-full shrink-0">
         
         {/* Prompt Section */}
         <div>
@@ -48,7 +48,7 @@ export function ImageAIView() {
               onChange={(e) => setPrompt(e.target.value)}
               className="pb-8"
             />
-            <button className="absolute bottom-2 right-2 bg-[#FF2442]/10 hover:bg-[#FF2442]/20 text-primary border-none py-1 px-2.5 rounded-[6px] text-[11px] font-medium cursor-pointer transition-all duration-150">
+            <button className="absolute bottom-2 right-2 bg-platform/10 hover:bg-platform/20 text-platform border-none py-1 px-2.5 rounded-[6px] text-[11px] font-medium cursor-pointer transition-all duration-150">
               ✦ 优化描述
             </button>
           </div>
@@ -62,10 +62,10 @@ export function ImageAIView() {
               <div 
                 key={r.id}
                 onClick={() => setRatio(r.id)}
-                className={`border-[1.5px] rounded-[9px] py-3 px-2 text-center cursor-pointer transition-all duration-150 bg-secondary hover:border-[#FFD6DC] flex flex-col items-center
-                  ${ratio === r.id ? 'border-primary bg-primary-light text-primary' : 'border-border'}`}
+                className={`border-[1.5px] rounded-[9px] py-3 px-2 text-center cursor-pointer transition-all duration-150 bg-secondary hover:border-platform/30 flex flex-col items-center
+                  ${ratio === r.id ? 'border-platform bg-platform-light text-platform' : 'border-border'}`}
               >
-                <div className={`text-[20px] mb-[2px] transition-colors duration-150 ${ratio === r.id ? 'text-primary' : 'text-text-muted'}`}>
+                <div className={`text-[20px] mb-[2px] transition-colors duration-150 ${ratio === r.id ? 'text-platform' : 'text-text-muted'}`}>
                   {r.icon}
                 </div>
                 <div className="text-[10px] font-semibold text-text-secondary">{r.label}</div>
@@ -82,8 +82,8 @@ export function ImageAIView() {
               <div 
                 key={s}
                 onClick={() => setActiveStyle(s)}
-                className={`border-[1.5px] rounded-[20px] py-[5px] px-3 text-[11px] cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC] hover:text-primary
-                  ${activeStyle === s ? 'border-primary bg-primary text-white font-medium hover:text-white' : 'border-border text-text-main'}`}
+                className={`border-[1.5px] rounded-[20px] py-[5px] px-3 text-[11px] cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30 hover:text-platform
+                  ${activeStyle === s ? 'border-platform bg-platform text-white font-medium hover:text-white' : 'border-border text-text-main'}`}
               >
                 {s}
               </div>
@@ -99,7 +99,7 @@ export function ImageAIView() {
             <span className="text-[11px] text-text-muted shrink-0 w-[50px]">创意度</span>
             <input 
               type="range" min="1" max="10" value={creativity} onChange={e => setCreativity(parseInt(e.target.value))}
-              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
+              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
             />
             <span className="text-[11px] font-semibold font-mono text-text-main text-right w-[35px] shrink-0">{creativity}</span>
           </div>
@@ -108,7 +108,7 @@ export function ImageAIView() {
             <span className="text-[11px] text-text-muted shrink-0 w-[50px]">生成数量</span>
             <input 
               type="range" min="1" max="4" step="1" value={count} onChange={e => setCount(parseInt(e.target.value))}
-              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
+              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
             />
             <span className="text-[11px] font-semibold font-mono text-text-main text-right w-[35px] shrink-0">{count}张</span>
           </div>
@@ -117,7 +117,7 @@ export function ImageAIView() {
             <span className="text-[11px] text-text-muted shrink-0 w-[50px]">精细度</span>
             <input 
               type="range" min="1" max="5" step="1" value={detail} onChange={e => setDetail(parseInt(e.target.value))}
-              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-primary [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
+              className="flex-1 mx-2.5 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-[2.5px] [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm cursor-pointer"
             />
             <span className="text-[11px] font-semibold font-mono text-text-main text-right w-[35px] shrink-0">{DETAIL_LABELS[detail - 1]}</span>
           </div>
@@ -135,9 +135,9 @@ export function ImageAIView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state === 'done' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">生成绘图</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -157,7 +157,7 @@ export function ImageAIView() {
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
           {state === 'generating' ? (
-            <LoadingState text="AI 扩散模型正在渲染您的专属视觉画面..." className="bg-white rounded-[10px] border border-border h-full" />
+            <LoadingState text="AI 扩散模型正在渲染您的专属视觉画面..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border h-full" />
           ) : (
             <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full">
               <Card className="flex-1 flex flex-col">
@@ -176,12 +176,12 @@ export function ImageAIView() {
                   ) : (
                     <div className="grid grid-cols-2 gap-2.5 pb-3">
                       {[1, 2, 3, 4].slice(0, count).map((idx) => (
-                        <div key={idx} className="relative rounded-[9px] overflow-hidden cursor-pointer border-2 border-transparent transition-all duration-150 aspect-[3/4] group hover:border-[#FFD6DC]">
-                          <div className="absolute inset-0 bg-gradient-to-br from-indigo-100 to-[#FFD6DC] flex items-center justify-center text-primary font-bold text-xl opacity-80">
+                        <div key={idx} className="relative rounded-[9px] overflow-hidden cursor-pointer border-2 border-transparent transition-all duration-150 aspect-[3/4] group hover:border-platform/30">
+                          <div className="absolute inset-0 bg-gradient-to-br from-indigo-100 to-[#FFD6DC] flex items-center justify-center text-platform font-bold text-xl opacity-80">
                             AI 绘图结果 {idx}
                           </div>
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center flex-col gap-1.5">
-                            <button className="bg-white/90 hover:bg-white border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
+                            <button className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 hover:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
                               设为封面
                             </button>
                           </div>

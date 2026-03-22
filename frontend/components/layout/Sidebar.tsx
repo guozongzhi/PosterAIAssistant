@@ -1,329 +1,220 @@
 'use client'
 
-import React, { useEffect, useState, useRef } from 'react'
-import { useAppStore, PlatformId } from '@/stores/appStore'
-import { MCPService, ConfigService } from '@/services/api'
-import { UserAuthModal } from '../modals/UserAuthModal'
-import {
-  Compass,
-  PenLine,
-  Copy,
-  Video,
-  BookOpen,
-  Image as ImageIcon,
-  UserSquare,
-  FileText,
-  Mic,
-  Film,
-  Settings,
-  LogOut,
-  RotateCw,
-  ChevronDown,
-  Check,
+import React, { useState } from 'react'
+import { 
+  Home, FileText, Video, Image as ImageIcon, Headphones, FileCode2,
+  Settings, User, Plus, Search, HelpCircle, ChevronRight, LogOut, Check,
+  Bot
 } from 'lucide-react'
+import { useAppStore, PlatformId } from '@/stores/appStore'
 import clsx from 'clsx'
 
-const PLATFORMS: { id: PlatformId; label: string; icon: string; color: string }[] = [
-  { id: 'xiaohongshu', label: '小红书', icon: '🔴', color: '#FF2442' },
-  { id: 'douyin', label: '抖音', icon: '🎵', color: '#000000' },
-  { id: 'zhihu', label: '知乎', icon: '📘', color: '#0066FF' },
-  { id: 'weibo', label: '微博', icon: '📱', color: '#E6162D' },
+const PLATFORMS: { id: PlatformId; name: string; icon: string }[] = [
+  { id: 'xiaohongshu', name: '小红书', icon: '📕' },
+  { id: 'douyin', name: '抖音', icon: '🎵' },
+  { id: 'zhihu', name: '知乎', icon: '知' },
+  { id: 'weibo', name: '微博', icon: '👀' },
 ]
 
-const navGroups = [
-  {
-    title: '内容创作',
-    items: [
-      { id: 'inspire', label: '灵感发现', icon: Compass },
-      { id: 'generate', label: '内容生成', icon: PenLine },
-      { id: 'replicate', label: '内容复刻', icon: Copy },
-    ]
-  },
-  {
-    title: '素材处理',
-    items: [
-      { id: 'v2n', label: '视频转笔记', icon: Video },
-      { id: 'book', label: '书籍拆解', icon: BookOpen },
-      { id: 'imgai', label: '图片 AI', icon: ImageIcon },
-    ]
-  },
-  {
-    title: '内容形式',
-    items: [
-      { id: 'blog', label: '博客生成', icon: FileText },
-      { id: 'podcast', label: '播客生成', icon: Mic, tag: 'NEW' },
-    ]
-  },
-  {
-    title: '多媒体创作',
-    items: [
-      { id: 'video_script', label: '视频脚本', icon: Film, tag: 'NEW' },
-      { id: 'dh', label: '数字人视频', icon: UserSquare },
-    ]
-  }
+const NAV_ITEMS: { id: string; label: string; icon: React.ReactNode; group: 'discover' | 'create' | 'analyze' }[] = [
+  { id: 'inspire', label: '灵感发现', icon: <Search size={18} />, group: 'discover' },
+  { id: 'generate', label: '图文创作', icon: <FileText size={18} />, group: 'create' },
+  { id: 'blog', label: '长文生成', icon: <FileCode2 size={18} />, group: 'create' },
+  { id: 'podcast', label: '播客脚本', icon: <Headphones size={18} />, group: 'create' },
+  { id: 'video_script', label: '视频脚本', icon: <Video size={18} />, group: 'create' },
+  { id: 'image_ai', label: '图片生成', icon: <ImageIcon size={18} />, group: 'create' },
+  { id: 'digital_human', label: '数字人视频', icon: <User size={18} />, group: 'create' },
+  { id: 'replicate', label: '爆款对标', icon: <Plus size={18} />, group: 'analyze' },
+  { id: 'video_to_notes', label: '视频转笔记', icon: <FileText size={18} />, group: 'analyze' },
+  { id: 'book_breakdown', label: '拆书稿', icon: <FileCode2 size={18} />, group: 'analyze' },
 ]
 
-export default function Sidebar() {
-  const { 
-    currentView, 
-    setCurrentView, 
-    currentPlatform, 
-    setCurrentPlatform, 
-    accounts, 
-    updateAccount,
-    loadModelConfigsFromBackend
-  } = useAppStore()
+export function Sidebar() {
+  const { currentView, setCurrentView, currentPlatform, setCurrentPlatform } = useAppStore()
+  const [showPlatforms, setShowPlatforms] = useState(false)
   
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false)
-  const [isPlatformSelectorOpen, setIsPlatformSelectorOpen] = useState(false)
-  const fetchInProgress = useRef(false)
-
-  const currentAccount = accounts[currentPlatform]
-
-  // 初始化加载
-  useEffect(() => {
-    loadModelConfigsFromBackend()
-  }, [loadModelConfigsFromBackend])
-
-  // 仅针对小红书平台的特殊初始化逻辑（向后兼容旧逻辑）
-  useEffect(() => {
-    if (currentPlatform !== 'xiaohongshu') return
-    
-    let retryCount = 0
-    const maxRetries = 2
-    let timeoutId: NodeJS.Timeout
-
-    const fetchXhsUser = async () => {
-      if (fetchInProgress.current || accounts.xiaohongshu?.isConnected) return
-      fetchInProgress.current = true
-      updateAccount('xiaohongshu', { isSyncing: true })
-      
-      try {
-        const res = await MCPService.getMyProfile()
-        if (res.code === 200 && res.data) {
-          updateAccount('xiaohongshu', {
-            id: res.data.userBasicInfo?.redId || 'unknown',
-            nickname: res.data.userBasicInfo?.nickname || '已登录用户',
-            avatar: res.data.userBasicInfo?.images || '',
-            isConnected: true,
-            isSyncing: false,
-            details: res.data
-          })
-        } else if (retryCount < maxRetries) {
-          retryCount++
-          timeoutId = setTimeout(fetchXhsUser, 3000)
-        } else {
-          updateAccount('xiaohongshu', { isSyncing: false })
-        }
-      } catch (err) {
-        if (retryCount < maxRetries) {
-          retryCount++
-          timeoutId = setTimeout(fetchXhsUser, 3000)
-        } else {
-          updateAccount('xiaohongshu', { isSyncing: false })
-        }
-      } finally {
-        fetchInProgress.current = false
-      }
-    }
-    
-    fetchXhsUser()
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId)
-    }
-  }, [currentPlatform, updateAccount])
-
-  const handleLogout = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (currentPlatform !== 'xiaohongshu') {
-        alert('目前仅支持小红书账号管理，其他平台账号接入开发中')
-        return
-    }
-    if (!confirm('确定要退出当前小红书账号吗？')) return
-    
-    try {
-      const res = await MCPService.logout()
-      if (res.code === 200) {
-        updateAccount('xiaohongshu', null)
-      } else {
-        alert('退出失败: ' + res.message)
-      }
-    } catch (err) {
-      alert('退出失败，请重试')
-    }
-  }
-
-  const handleSync = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (currentPlatform !== 'xiaohongshu') return
-    
-    updateAccount('xiaohongshu', { isSyncing: true })
-    try {
-      const res = await MCPService.syncProfile()
-      if (res.code === 200 && res.data) {
-        updateAccount('xiaohongshu', {
-            nickname: res.data.userBasicInfo?.nickname,
-            avatar: res.data.userBasicInfo?.images,
-            details: res.data
-        })
-      } else {
-        alert('同步请求已发送，后端排队抓取中...')
-      }
-    } catch (err) {
-      alert('账号连接目前受频控保护，但抓取引擎已激活。')
-    } finally {
-      updateAccount('xiaohongshu', { isSyncing: false })
-    }
-  }
+  // 按照 group 分组
+  const discoverItems = NAV_ITEMS.filter(item => item.group === 'discover')
+  const createItems = NAV_ITEMS.filter(item => item.group === 'create')
+  const analyzeItems = NAV_ITEMS.filter(item => item.group === 'analyze')
 
   return (
-    <aside className="w-[200px] bg-card border-r border-border h-full flex flex-col flex-shrink-0 z-10 custom-scrollbar overflow-y-auto pb-4">
-      {/* Platform Selector & Logo */}
-      <div className="h-[60px] flex items-center px-[16px] flex-shrink-0 sticky top-0 bg-card z-30 border-b border-border-light/50">
-        <div className="relative w-full">
-          <button 
-            onClick={() => setIsPlatformSelectorOpen(!isPlatformSelectorOpen)}
-            className="flex items-center w-full px-2 py-1.5 rounded-lg hover:bg-bg-hover transition-colors group"
+    <aside className="w-[72px] lg:w-[220px] shrink-0 h-full bg-sidebar flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden transition-all duration-300">
+      
+      {/* 顶部环境光晕效 */}
+      <div className="absolute top-[-100px] left-[-50px] w-[200px] h-[200px] bg-sidebar-glow rounded-full blur-[60px] pointer-events-none transition-all duration-700" />
+      <div className="absolute bottom-[20%] right-[-50px] w-[150px] h-[150px] bg-sidebar-glow rounded-full blur-[50px] pointer-events-none opacity-50 transition-all duration-700" />
+
+      {/* Top Section */}
+      <div className="flex flex-col flex-1 min-h-0 relative z-10">
+        
+        {/* Logo Area */}
+        <div className="p-4 pb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-platform to-platform-hover flex items-center justify-center text-white shadow-glow transition-all duration-300">
+              <Bot size={20} className="text-white" />
+            </div>
+            <div className="hidden lg:flex flex-col">
+              <span className="text-[14px] font-bold text-sidebar-text-active tracking-wide">Poster AI</span>
+              <span className="text-[10px] text-sidebar-text-muted font-medium">智能创作引擎 3.0</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Platform Selector */}
+        <div className="px-4 mb-5 relative">
+          <div 
+            onClick={() => setShowPlatforms(!showPlatforms)}
+            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-sidebar-bg-hover border border-sidebar-border cursor-pointer hover:bg-sidebar-bg-active transition-all group backdrop-blur-md"
           >
-            <div className="w-[24px] h-[24px] bg-primary rounded-md flex items-center justify-center mr-2.5 flex-shrink-0 shadow-sm">
-                <span className="text-white text-[14px]">PA</span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-[18px] w-[22px] flex justify-center">
+                {PLATFORMS.find(p => p.id === currentPlatform)?.icon}
+              </span>
+              <div className="hidden lg:flex flex-col">
+                <span className="text-[12px] font-bold text-sidebar-text-active leading-tight">
+                  {PLATFORMS.find(p => p.id === currentPlatform)?.name}生花
+                </span>
+                <span className="text-[10px] text-sidebar-text-muted">当前创作生态</span>
+              </div>
             </div>
-            <div className="flex flex-col items-start overflow-hidden">
-                <span className="text-[14px] font-bold text-text-main line-clamp-1">Poster AI</span>
-                <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-text-muted font-medium truncate">
-                        {PLATFORMS.find(p => p.id === currentPlatform)?.label}
-                    </span>
-                    <ChevronDown className={clsx("w-2.5 h-2.5 text-text-muted transition-transform", isPlatformSelectorOpen && "rotate-180")} />
-                </div>
-            </div>
-          </button>
+            <ChevronRight size={14} className={clsx("text-sidebar-text-muted transition-transform duration-300 hidden lg:block", showPlatforms && "rotate-90")} />
+          </div>
 
           {/* Platform Dropdown */}
-          {isPlatformSelectorOpen && (
-            <div className="absolute top-[calc(100%+8px)] left-0 w-full bg-white border border-border rounded-xl shadow-xl py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                {PLATFORMS.map((platform) => (
-                    <button
-                        key={platform.id}
-                        onClick={() => {
-                            setCurrentPlatform(platform.id)
-                            setIsPlatformSelectorOpen(false)
-                        }}
-                        className="flex items-center w-full px-3 py-2 hover:bg-bg-hover transition-colors"
-                    >
-                        <span className="text-[16px] mr-2.5 leading-none">{platform.icon}</span>
-                        <span className={clsx("text-[13px] flex-1 text-left", currentPlatform === platform.id ? "font-bold text-text-main" : "text-text-secondary")}>
-                            {platform.label}
-                        </span>
-                        {currentPlatform === platform.id && <Check className="w-3.5 h-3.5 text-platform" />}
-                    </button>
-                ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Navigation */}
-      <div className="flex-1 flex flex-col gap-[18px] px-[12px] mt-4">
-        {navGroups.map((group, i) => (
-          <div key={i} className="flex flex-col">
-            <div className="px-[10px] text-[10px] font-bold text-text-muted mb-[6px] tracking-[0.5px] uppercase opacity-70">
-              {group.title}
-            </div>
-            {group.items.map((item) => {
-              const Icon = item.icon
-              const active = currentView === item.id
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setCurrentView(item.id)}
+          {showPlatforms && (
+            <div className="absolute top-[calc(100%+8px)] left-4 right-4 bg-white/95 backdrop-blur-xl border border-border rounded-xl p-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] z-50 animate-in fade-in slide-in-from-top-2">
+              {PLATFORMS.map(p => (
+                <div 
+                  key={p.id}
+                  onClick={() => {
+                    setCurrentPlatform(p.id)
+                    setShowPlatforms(false)
+                  }}
                   className={clsx(
-                    "flex items-center w-full h-[36px] px-[10px] rounded-[10px] cursor-pointer text-left transition-all relative mb-[2px] group",
-                    active ? "bg-platform-light text-platform font-semibold shadow-sm" : "text-text-secondary hover:bg-bg-hover font-medium"
+                    "flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-all",
+                    currentPlatform === p.id ? "bg-platform/10" : "hover:bg-bg-hover"
                   )}
                 >
-                  <Icon className={clsx("w-[15px] h-[15px] mr-[10px] transition-transform", active ? "scale-110" : "group-hover:translate-x-0.5")} strokeWidth={active ? 2.5 : 2} />
-                  <span className="text-[13px]">{item.label}</span>
-                  {item.tag && (
-                    <span className="absolute right-[8px] bg-platform-light text-platform text-[9px] px-[5px] py-[1.5px] rounded-[4px] font-bold border border-platform/10">
-                      {item.tag}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        ))}
-      </div>
-
-      {/* Footer Actions & Account */}
-      <div className="mt-auto px-[12px] flex flex-col gap-2 pt-4 border-t border-border-light/50">
-        <button
-          onClick={() => setCurrentView('settings')}
-          className={clsx(
-            "flex items-center w-full h-[36px] px-[10px] rounded-[10px] cursor-pointer text-left transition-colors",
-            currentView === 'settings' ? "bg-bg-hover text-text-main font-semibold" : "text-text-secondary hover:bg-bg-hover font-medium"
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[16px] w-[22px] flex justify-center">{p.icon}</span>
+                    <span className={clsx("text-[12px] font-medium hidden lg:block", currentPlatform === p.id ? "text-sidebar-text-active font-bold" : "text-sidebar-text")}>{p.name}生花</span>
+                  </div>
+                  {currentPlatform === p.id && <Check size={14} className="text-platform hidden lg:block" />}
+                </div>
+              ))}
+            </div>
           )}
-        >
-          <Settings className="w-[15px] h-[15px] mr-[10px]" strokeWidth={2} />
-          <span className="text-[13px]">模型与系统设置</span>
-        </button>
+        </div>
 
-        <div 
-          onClick={() => setIsLoginModalOpen(true)}
-          className="p-3 bg-bg-main rounded-xl border border-border cursor-pointer hover:border-platform/30 transition-all group relative overflow-hidden"
-        >
-          {/* Accent Glow */}
-          <div className="absolute top-0 right-0 w-8 h-8 bg-platform/5 rounded-full blur-xl -translate-y-1/2 translate-x-1/2" />
+        {/* Navigation List */}
+        <div className="flex-1 overflow-y-auto sidebar-scrollbar px-3 pb-4">
           
-          <div className="flex items-center mb-2.5">
-            {currentAccount?.isConnected ? (
-              <img src={currentAccount.avatar} className="w-8 h-8 rounded-full mr-2.5 object-cover border border-border" alt="avatar" />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-platform flex items-center justify-center text-white text-[12px] mr-2.5 shadow-sm">
-                {currentAccount?.isSyncing ? '...' : PLATFORMS.find(p => p.id === currentPlatform)?.icon || '?'}
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="text-[13px] font-bold text-text-main truncate group-hover:text-platform transition-colors flex items-center justify-between">
-                <span>{currentAccount?.nickname || (currentAccount?.isSyncing ? '同步中...' : '未连接账号')}</span>
-                {currentAccount?.isConnected && (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); handleSync(e); }}
-                            className="p-1 hover:bg-platform/10 rounded-md text-platform"
-                        >
-                            <RotateCw className={clsx("w-3 h-3", currentAccount.isSyncing && "animate-spin")} />
-                        </button>
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); handleLogout(e); }}
-                            className="p-1 hover:bg-red-50 rounded-md text-red-500"
-                        >
-                            <LogOut className="w-3 h-3" />
-                        </button>
-                    </div>
-                )}
-              </div>
-              <div className="text-[10px] text-text-muted mt-0.5 truncate uppercase tracking-wider font-semibold opacity-60">
-                {currentAccount?.isConnected ? (currentAccount.id ? `@${currentAccount.id}` : '核心连通') : '点击登录同步'}
-              </div>
+          <div className="mb-5">
+            <div className="px-2 mb-2 hidden lg:flex items-center gap-2">
+              <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">发现 (Discover)</span>
+              <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {discoverItems.map(item => (
+                <NavItem key={item.id} active={currentView === item.id} icon={item.icon} label={item.label} onClick={() => setCurrentView(item.id)} />
+              ))}
             </div>
           </div>
-          
-          <div className="bg-border-light h-1 rounded-full overflow-hidden mb-1.5">
-            <div className="bg-platform h-full rounded-full transition-all duration-500" style={{ width: currentAccount?.isConnected ? '100%' : '5%' }}></div>
+
+          <div className="mb-5">
+            <div className="px-2 mb-2 hidden lg:flex items-center gap-2">
+              <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">创作 (Create)</span>
+              <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {createItems.map(item => (
+                <NavItem key={item.id} active={currentView === item.id} icon={item.icon} label={item.label} onClick={() => setCurrentView(item.id)} />
+              ))}
+            </div>
           </div>
-          <div className="flex justify-between items-center text-[10px]">
-            <span className="text-text-muted">平台配额</span>
-            <span className="font-bold text-platform">活跃</span>
+
+          <div className="mb-5">
+            <div className="px-2 mb-2 hidden lg:flex items-center gap-2">
+              <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">分析 (Analyze)</span>
+               <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
+            </div>
+            <div className="flex flex-col gap-1">
+              {analyzeItems.map(item => (
+                <NavItem 
+                  key={item.id} 
+                  active={currentView === item.id} 
+                  icon={item.icon} 
+                  label={item.label}
+                  onClick={() => setCurrentView(item.id)}
+                />
+              ))}
+            </div>
           </div>
+
         </div>
       </div>
 
-      <UserAuthModal 
-        isOpen={isLoginModalOpen} 
-        onClose={() => setIsLoginModalOpen(false)} 
-      />
+      {/* Bottom Section */}
+      <div className="p-4 pt-0 relative z-10 flex flex-col gap-2">
+        <NavItem 
+          active={currentView === 'settings'} 
+          icon={<Settings size={18} />} 
+          label="引擎配置"
+          onClick={() => setCurrentView('settings')}
+        />
+        
+        {/* Account Info (Glassmorphism) */}
+        <div className="mt-2 flex items-center justify-between p-3 rounded-xl bg-sidebar-bg-hover/50 backdrop-blur-md border border-sidebar-border hover:bg-sidebar-bg-active transition-colors cursor-pointer group">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5">
+              G
+            </div>
+            <div className="hidden lg:flex flex-col">
+               <span className="text-[13px] font-semibold text-sidebar-text-active">Guozongzhi</span>
+               <span className="text-[10px] text-sidebar-text-muted">Pro Plan</span>
+            </div>
+          </div>
+          <LogOut size={16} className="text-sidebar-text-muted hidden lg:block group-hover:text-sidebar-text-active transition-colors" />
+        </div>
+      </div>
+      
     </aside>
+  )
+}
+
+function NavItem({ active, icon, label, onClick }: { active: boolean, icon: React.ReactNode, label: string, onClick: () => void }) {
+  return (
+    <div 
+      onClick={onClick}
+      className={clsx(
+        "relative flex items-center gap-3 px-3 py-2.5 rounded-[10px] cursor-pointer transition-all duration-300 group overflow-hidden",
+        active ? "bg-sidebar-bg-active" : "hover:bg-sidebar-bg-hover"
+      )}
+    >
+      {/* Active Indicator Line */}
+      {active && (
+        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-platform rounded-r-full shadow-[0_0_10px_var(--platform-accent)]" />
+      )}
+      
+      <div className={clsx(
+        "relative z-10 flex items-center justify-center transition-colors duration-300",
+        active ? "text-platform" : "text-sidebar-text group-hover:text-sidebar-text-active"
+      )}>
+        {icon}
+      </div>
+      
+      <span className={clsx(
+        "relative z-10 text-[13px] hidden lg:block transition-all duration-300",
+        active ? "font-bold text-sidebar-text-active" : "font-medium text-sidebar-text group-hover:text-sidebar-text-active"
+      )}>
+        {label}
+      </span>
+      
+      {/* Hover Background Glow */}
+      {!active && (
+        <div className="absolute inset-0 bg-gradient-to-r from-black/0 to-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      )}
+    </div>
   )
 }

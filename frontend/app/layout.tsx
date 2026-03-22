@@ -1,15 +1,12 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
 import './globals.css'
-import Sidebar from '@/components/layout/Sidebar'
-import Topbar from '@/components/layout/Topbar'
+import { Sidebar } from '@/components/layout/Sidebar'
+import { Topbar } from '@/components/layout/Topbar'
 import { ThemeWrapper } from '@/components/layout/ThemeWrapper'
-
-const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: 'Poster AI Assistant',
-  description: 'AI 赋能的跨平台内容创作工作台',
+  description: 'AI-powered content creation assistant',
 }
 
 export default function RootLayout({
@@ -19,21 +16,23 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN">
-      <body className={inter.className}>
+      <body>
         <ThemeWrapper>
-          <div className="flex w-screen h-screen bg-background overflow-hidden text-text-main font-sans antialiased">
-            {/* 左侧全局导航 */}
+          <div className="flex h-screen w-screen bg-sidebar overflow-hidden font-sans">
+            {/* Sidebar */}
             <Sidebar />
+            
+            {/* Main Content Area - Float Card Style */}
+            <div className="flex-1 flex flex-col min-w-0 bg-background relative overflow-hidden rounded-l-[24px] my-2 mr-2 shadow-2xl ring-1 ring-white/10">
+              {/* 极简氛围背光 */}
+              <div className="absolute top-0 right-0 w-[800px] h-[500px] bg-gradient-to-bl from-platform-light/40 to-transparent rounded-full blur-3xl -z-10 opacity-70 pointer-events-none translate-x-1/4 -translate-y-1/4"></div>
 
-            {/* 右侧主内容区 */}
-            <div className="flex flex-col flex-1 h-full min-w-0 bg-[#F4F4F4] relative">
               <Topbar />
-              
-              {/* 工作区视窗 */}
-              <main className="flex-1 overflow-hidden relative">
+              <main className="flex-1 overflow-hidden relative z-0">
                 {children}
               </main>
             </div>
+            
           </div>
         </ThemeWrapper>
       </body>

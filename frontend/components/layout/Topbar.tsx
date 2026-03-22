@@ -1,112 +1,135 @@
 'use client'
 
-import { useState } from 'react'
-import { useAppStore, ModelCategory, PlatformId } from '@/stores/appStore'
-import { ModelBadge } from '../ui/ModelBadge'
-import { Check } from 'lucide-react'
-import clsx from 'clsx'
+import React, { useState, useEffect } from 'react'
+import { Sparkles, CheckCircle2, Loader2, Save } from 'lucide-react'
+import { useAppStore } from '@/stores/appStore'
+import { ModelBadge } from '@/components/ui/ModelBadge'
 
-const titles: Record<string, string> = {
-  inspire: '灵感发现',
-  generate: '内容生成',
-  replicate: '内容复刻',
-  v2n: '视频转笔记',
-  book: '书籍拆解',
-  imgai: '图片 AI',
-  dh: '数字人视频',
-  blog: '博客生成',
-  podcast: '播客生成',
-  video_script: '视频脚本',
-  settings: '模型与系统设置'
-}
+export function Topbar() {
+  const { currentView } = useAppStore()
+  const [isSaving, setIsSaving] = useState(false)
+  const [saved, setSaved] = useState(true)
 
-const PLATFORM_LABELS: Record<PlatformId, string> = {
-  xiaohongshu: '小红书',
-  douyin: '抖音',
-  zhihu: '知乎',
-  weibo: '微博'
-}
+  // 模拟自动保存逻辑，仅在真正的内容视图中演示
+  useEffect(() => {
+    if (['settings', 'inspire'].includes(currentView)) {
+      setSaved(true)
+      return
+    }
+    
+    // 假设切换视图时触发保存指示器重置
+    setSaved(false)
+    const timer = setTimeout(() => {
+      handleSave()
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [currentView])
 
-const VIEW_TO_DOMAIN: Record<string, ModelCategory> = {
-  inspire: 'llm',
-  generate: 'copywriting',
-  replicate: 'copywriting',
-  v2n: 'copywriting',
-  book: 'copywriting',
-  imgai: 'image',
-  dh: 'video',
-  blog: 'copywriting',
-  podcast: 'podcast',
-  video_script: 'video',
-  settings: 'llm'
-}
-
-export default function Topbar() {
-  const { currentView, currentPlatform } = useAppStore()
-  
-  const currentDomain = VIEW_TO_DOMAIN[currentView] || 'llm'
-  const platformLabel = PLATFORM_LABELS[currentPlatform]
-
-  // 草稿保存模拟逻辑
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
-
-  const handleSaveDraft = () => {
-    if (saveState !== 'idle') return
-    setSaveState('saving')
-    // 模拟存到云端的过程
+  const handleSave = () => {
+    if (saved) return
+    setIsSaving(true)
     setTimeout(() => {
-      setSaveState('saved')
-      // 保持 2 秒后恢复初始状态
-      setTimeout(() => {
-        setSaveState('idle')
-      }, 2000)
+      setIsSaving(false)
+      setSaved(true)
     }, 800)
   }
 
+  const getViewTitle = () => {
+    switch (currentView) {
+      case 'inspire': return '灵感发现'
+      case 'generate': return '图文创作'
+      case 'blog': return '长文生成'
+      case 'podcast': return '播客脚本'
+      case 'video_script': return '视频脚本'
+      case 'image_ai': return '图片生成'
+      case 'digital_human': return '数字人视频'
+      case 'replicate': return '爆款对标'
+      case 'video_to_notes': return '视频转笔记'
+      case 'book_breakdown': return '拆书稿生成'
+      case 'settings': return '工作流引擎配置'
+      default: return '工作台'
+    }
+  }
+
+  const getActiveModelCategory = () => {
+    switch (currentView) {
+      case 'generate':
+      case 'blog':
+      case 'replicate':
+      case 'video_to_notes':
+      case 'book_breakdown': 
+        return 'copywriting'
+      case 'podcast': return 'podcast'
+      case 'video_script': return 'video'
+      case 'image_ai': return 'image'
+      case 'digital_human': return 'video'
+      case 'settings':
+      case 'inspire':
+      default:
+        return null
+    }
+  }
+
+  const activeCategory = getActiveModelCategory()
+
   return (
-    <header className="h-[60px] flex items-center justify-between px-[24px] flex-shrink-0 bg-background z-10 border-b border-border-light shadow-sm">
-      <div className="flex items-center gap-2">
-        <span className="font-bold text-[18px] text-text-main tracking-tight">
-          {titles[currentView] || '灵感发现'}
-        </span>
-        <div className="h-4 w-[1px] bg-border mx-1" />
-        <span className="text-[12px] font-medium text-text-muted bg-bg-secondary px-2 py-0.5 rounded-md">
-          {platformLabel}
-        </span>
+    <header className="h-[64px] bg-white/70 backdrop-blur-xl border-b border-border/50 px-6 flex items-center justify-between shrink-0 sticky top-0 z-40 transition-all">
+      <div className="flex items-center gap-4">
+        <h1 className="text-[18px] font-bold text-text-main flex items-center gap-2 tracking-tight">
+          {getViewTitle()}
+        </h1>
+        
+        {/* Global Save Indicator (Contextual) */}
+        {!['settings', 'inspire'].includes(currentView) && (
+          <>
+            <div className="w-[1px] h-4 bg-border/80" />
+            <button 
+              onClick={handleSave}
+              disabled={saved || isSaving}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all duration-300
+                ${saved 
+                  ? 'text-text-muted bg-transparent cursor-default' 
+                  : isSaving 
+                    ? 'text-platform bg-platform/5' 
+                    : 'text-text-secondary hover:text-text-main hover:bg-bg-hover cursor-pointer border border-transparent hover:border-border/50'
+                }`}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 size={12} className="animate-spin text-platform" />
+                  <span>正在保存...</span>
+                </>
+              ) : saved ? (
+                <>
+                  <CheckCircle2 size={12} className="text-green-500" />
+                  <span>已保存草稿</span>
+                </>
+              ) : (
+                <>
+                  <Save size={12} />
+                  <span>未保存</span>
+                </>
+              )}
+            </button>
+          </>
+        )}
       </div>
       
-      <div className="flex items-center gap-[16px]">
-        {/* Dynamic Model Badge based on Domain - Hidden in Inspire view per user request */}
-        {currentView !== 'inspire' && <ModelBadge category={currentDomain} />}
-        
-        {/* Primary Action Button - Hidden on Inspire view */}
-        {currentView !== 'inspire' && (
-          <button 
-            onClick={handleSaveDraft}
-            disabled={saveState !== 'idle'}
-            className={clsx(
-              "flex items-center justify-center h-[34px] px-[18px] text-white rounded-[10px] text-[13px] font-bold transition-all shadow-sm leading-none",
-              saveState === 'idle' ? "bg-platform hover:bg-platform-hover active:scale-95 cursor-pointer" : "",
-              saveState === 'saving' ? "bg-platform/70 cursor-wait" : "",
-              saveState === 'saved' ? "bg-[#34C759] cursor-default" : ""
-            )}
-            style={{ width: saveState === 'saved' ? '120px' : '96px' }}
-          >
-            {saveState === 'idle' && '保存草稿'}
-            {saveState === 'saving' && (
-              <div className="flex items-center gap-1.5">
-                <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>保存中...</span>
-              </div>
-            )}
-            {saveState === 'saved' && (
-              <div className="flex items-center gap-1.5 animate-in fade-in zoom-in">
-                <Check className="w-4 h-4 stroke-[3]" />
-                <span>已存草稿</span>
-              </div>
-            )}
-          </button>
+      <div className="flex items-center gap-4">
+        {/* Contextual Model Indicator */}
+        {activeCategory && (
+          <div className="flex items-center gap-2 animate-in fade-in slide-in-from-right-4 duration-500">
+            <span className="text-[11px] font-medium text-text-muted hidden md:block">当前驱动引擎</span>
+            <div className="shadow-xs rounded-full">
+              <ModelBadge category={activeCategory} />
+            </div>
+          </div>
         )}
+        
+        {/* Generic Topbar Actions (e.g., Help, Notifications) */}
+        <div className="w-8 h-8 rounded-full bg-white border border-border flex items-center justify-center text-text-secondary cursor-pointer hover:bg-bg-hover hover:text-text-main shadow-xs transition-colors">
+           <Sparkles size={16} className="text-platform animate-pulse" />
+        </div>
       </div>
     </header>
   )

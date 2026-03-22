@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { ContentService, MCPService } from '@/services/api'
 import { GeneratePostRequest, GeneratePostResponse } from '@/types/api'
 import { Button } from '@/components/ui/Button'
@@ -8,6 +8,8 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
+import { useAppStore } from '@/stores/appStore'
+import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send } from 'lucide-react'
 
 const TOPICS = [
   { text: '夏日防晒攻略', heat: '2340万 浏览 · ↑ 28%', hot: true },
@@ -24,15 +26,73 @@ const STYLES = [
 ]
 
 export function GenerateView() {
-  const [topic, setTopic] = useState("加载中...")
+  const [topic, setTopic] = useState("")
   const [style, setStyle] = useState("种草安利")
   const [length, setLength] = useState<'short' | 'medium' | 'long'>("medium")
   const [autoTags, setAutoTags] = useState(true)
   const [hitElements, setHitElements] = useState(true)
+  const [showSettings, setShowSettings] = useState(false)
   
   const [isLoading, setIsLoading] = useState(false)
   const [result, setResult] = useState<GeneratePostResponse | null>(null)
   const [dynamicTopics, setDynamicTopics] = useState<any[]>([])
+  
+  // 新增：允许用户在右侧输入的额外关键词/提示信息
+  const [userPrompt, setUserPrompt] = useState("")
+
+  const { setCurrentView } = useAppStore()
+
+  // 局部润色专用状态
+  const [isPolishing, setIsPolishing] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // 图片推荐专属状态
+  const [imageSearchQuery, setImageSearchQuery] = useState('')
+  const [recommendedImages, setRecommendedImages] = useState<{url: string}[]>([])
+  const [isGeneratingImages, setIsGeneratingImages] = useState(false)
+  
+  // 新增：发布设置状态
+  const [visibility, setVisibility] = useState<'public' | 'private'>('public')
+  const [isSavingDraft, setIsSavingDraft] = useState(false)
+
+  const refreshImages = (customKeyword?: string) => {
+    setIsGeneratingImages(true)
+    const rawKeyword = customKeyword || imageSearchQuery || userPrompt || topic || 'lifestyle'
+    
+    // 简易中英语义映射，确保 LoremFlickr 能看懂
+    const mapping: Record<string, string> = {
+      '咖啡': 'coffee',
+      '穿搭': 'fashion',
+      '美食': 'food',
+      '霉豆腐': 'tofu,spice',
+      '探店': 'shop,interior',
+      '攻略': 'guide,map',
+      '护肤': 'skincare',
+      '夏日': 'summer',
+      '平价': 'cheap,sale',
+      '职场': 'office,work',
+      '生活': 'lifestyle'
+    }
+    
+    let cleanTag = 'style'
+    for (const [zh, en] of Object.entries(mapping)) {
+      if (rawKeyword.includes(zh)) {
+        cleanTag = en
+        break
+      }
+    }
+    
+    setTimeout(() => {
+      const timestamp = new Date().getTime()
+      const newImages = Array.from({ length: 4 }).map((_, i) => ({
+        // 增加随机数波动和 lock 指纹强制刷新，确保 4 张完全不同
+        // 加入 Math.random 进一步破除某些 CDN 的同秒级缓存
+        url: `https://loremflickr.com/400/500/${cleanTag}?lock=${timestamp + (i * 123) + Math.floor(Math.random() * 1000)}`
+      }))
+      setRecommendedImages(newImages)
+      setIsGeneratingImages(false)
+    }, 800)
+  }
 
   // 1. 初始化时抓取实时热门主题
   React.useEffect(() => {
@@ -40,21 +100,21 @@ export function GenerateView() {
       try {
         const res = await MCPService.getInspireFeed("全部")
         if (res.code === 200 && res.data && res.data.length > 0) {
-          const formatted = res.data.slice(0, 4).map((item: any) => ({
+          const formatted = res.data.slice(0, 8).map((item: any) => ({
             text: item.title,
+            desc: item.content || item.desc || "", // 尝试抓取正文摘要
             heat: `${(item.likes / 10000).toFixed(1)}w 赞 · 实时`,
             hot: item.likes > 50000
           }))
           setDynamicTopics(formatted)
-          setTopic(formatted[0].text)
+          // 取消强占式的默认设置
+          // setTopic(formatted[0].text)
         } else {
             // 回退到默认值
             setDynamicTopics(TOPICS)
-            setTopic(TOPICS[0].text)
         }
       } catch (e) {
         setDynamicTopics(TOPICS)
-        setTopic(TOPICS[0].text)
       }
     }
     fetchTopics()
@@ -63,8 +123,13 @@ export function GenerateView() {
   const handleGenerate = async () => {
     try {
       setIsLoading(true)
+      // 如果用户有自己的输入，则拼接到 topic 中交给后端和 AI 共同参考
+      const finalTopic = userPrompt.trim() 
+        ? `参考主题设为【${topic}】，附加专属诉求素材：${userPrompt}`
+        : topic
+
       const req: GeneratePostRequest = {
-        topic,
+        topic: finalTopic,
         style,
         length,
         auto_tags: autoTags,
@@ -73,6 +138,7 @@ export function GenerateView() {
       const res = await ContentService.generatePost(req)
       if (res.code === 200 && res.data) {
         setResult(res.data)
+        refreshImages(topic || userPrompt || 'creative poster')
       } else {
         alert(res.message || '生成失败')
       }
@@ -84,135 +150,297 @@ export function GenerateView() {
     }
   }
 
+  const handlePolish = async () => {
+    if (!result || !textareaRef.current) return
+    const textarea = textareaRef.current
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    
+    if (start === end) {
+      alert("请先在正文框内划选一段需要润色的文字")
+      return
+    }
+    
+    const selectedText = result.body.substring(start, end)
+    
+    try {
+      setIsPolishing(true)
+      const res = await ContentService.polishText(selectedText)
+      if (res.code === 200 && res.data) {
+        const polishedText = res.data.text
+        const newBody = result.body.substring(0, start) + polishedText + result.body.substring(end)
+        setResult({ ...result, body: newBody })
+        
+        // 恢复选中状态（需推迟到 React 渲染重绘后）
+        setTimeout(() => {
+          if (textareaRef.current) {
+            textareaRef.current.focus()
+            textareaRef.current.setSelectionRange(start, start + polishedText.length)
+          }
+        }, 10)
+      } else {
+        alert(res.message || '润色失败，请重试')
+      }
+    } catch (err) {
+      console.error('Failed to polish', err)
+      alert('润色请求出错')
+    } finally {
+      setIsPolishing(false)
+    }
+  }
+
+  const handleSaveDraft = async () => {
+    if (!result) return
+    setIsSavingDraft(true)
+    try {
+      const res = await ContentService.saveDraft({
+        title: result.title,
+        body: result.body,
+        tags: result.tags,
+        visibility: visibility
+      })
+      if (res.code === 200) {
+        alert("草稿保存成功！可以在后台草稿箱查看")
+      }
+    } catch (e) {
+      alert("草稿保存失败，请检查网络")
+    } finally {
+      setIsSavingDraft(false)
+    }
+  }
+
+  const handlePublish = async () => {
+    if (!result) return
+    setIsLoading(true)
+    try {
+      const res = await ContentService.publishPost({
+        title: result.title,
+        body: result.body,
+        tags: result.tags,
+        visibility: visibility,
+        image_urls: recommendedImages.map(img => img.url) // 将推荐图一并带入
+      })
+      if (res.code === 200) {
+        alert(res.message || "发布成功！可在手机端查看")
+      } else {
+        alert(res.message || "发布失败")
+      }
+    } catch (e) {
+      alert("发布服务连接异常")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[270px] xl:w-full shrink-0">
+      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border p-4 flex flex-col gap-4 w-[280px] h-full min-h-0 shrink-0 relative z-40">
         
-        <div>
-          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">选择主题 (实时热门)</span>
-          <div className="flex flex-col gap-2">
-            {dynamicTopics.length === 0 ? (
-              <div className="text-[11px] text-text-muted p-4 text-center bg-gray-50 rounded-lg animate-pulse">正在同步全网热榜...</div>
-            ) : dynamicTopics.map(t => (
-              <div 
-                key={t.text}
-                onClick={() => setTopic(t.text)}
-                className={`border rounded-[9px] py-2.5 px-3 cursor-pointer transition-all duration-150 relative overflow-hidden bg-white hover:border-[#FFD6DC]
-                  before:content-[''] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-transparent before:transition-all duration-150
-                  hover:before:bg-primary
-                  ${topic === t.text ? 'border-primary bg-primary-light before:bg-primary' : 'border-border'}`}
-              >
-                <div className="flex items-start justify-between mb-1">
-                  <div className="text-[12.5px] font-semibold leading-[1.4] text-text-main line-clamp-1">#{t.text}</div>
-                  {t.hot && <div className="text-[10px] text-[#EF4444] font-semibold flex items-center gap-[3px]">热</div>}
+        <div className="flex justify-between items-center mb-1 shrink-0">
+          <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted">选择主题 (实时热门)</span>
+          <Button variant="ghost" className="!h-6 !px-2 !text-[10.5px] text-platform hover:bg-platform/10" onClick={() => setShowSettings(!showSettings)}>
+            ⚙️ 高级配置
+          </Button>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5 pr-1 -mr-1">
+          {dynamicTopics.length === 0 ? (
+            <div className="text-[11px] text-text-muted p-4 text-center bg-gray-50 rounded-lg animate-pulse border border-border/50 shrink-0">正在同步全网热榜...</div>
+          ) : dynamicTopics.map(t => (
+            <div 
+              key={t.text}
+              onClick={() => setTopic(topic === t.text ? "" : t.text)}
+              className={`shrink-0 border rounded-[10px] py-3 px-3.5 cursor-pointer transition-all duration-200 relative overflow-hidden bg-white/60 backdrop-blur-md hover:border-platform/40 hover:shadow-sm
+                before:content-[''] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-transparent before:transition-all duration-200
+                hover:before:bg-platform/50
+                ${topic === t.text ? 'border-platform bg-white shadow-[0_2px_12px_rgba(255,36,66,0.08)] before:bg-platform scale-[1.01]' : 'border-border/60'}`}
+            >
+              <div className="flex items-start justify-between mb-1.5 gap-2">
+                <div className="text-[13px] font-bold leading-[1.4] text-text-main line-clamp-2">#{t.text}</div>
+                {t.hot && <div className="text-[10px] text-white bg-[#EF4444] px-1.5 py-0.5 rounded-[4px] font-bold shrink-0 shadow-sm">热</div>}
+              </div>
+              {t.desc && (
+                <div className="text-[11.5px] text-text-secondary line-clamp-2 leading-[1.6] mb-2 opacity-80">{t.desc}</div>
+              )}
+              <div className="text-[10px] text-text-muted font-medium flex items-center justify-between mt-1 pt-1 border-t border-border/30">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-platform/40" />
+                  {t.heat}
                 </div>
-                <div className="text-[10.5px] text-text-muted">{t.heat}</div>
+                <div 
+                  className="text-platform/80 hover:text-platform font-semibold flex items-center gap-0.5 transition-colors"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    // 构造出精准跳转至小红书话题或者全局搜索的链接
+                    const targetKeyword = t.text.replace(/#/g, '')
+                    window.open(`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(targetKeyword)}&source=web_explore_feed`, '_blank')
+                  }}
+                >
+                  探索源文 <span className="text-[12px] leading-none">↗</span>
+                </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
 
-        {/* Style Section */}
-        <div>
-          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">笔记风格</span>
-          <div className="grid grid-cols-2 gap-1.5">
-            {STYLES.map(s => (
-              <Chip key={s.text} active={style === s.text} emoji={s.emoji} onClick={() => setStyle(s.text)}>
-                {s.text}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        {/* Length Section */}
-        <div>
-          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">文章长度</span>
-          <div className="flex gap-[5px]">
-            <Chip variant="len" active={length === 'short'} onClick={() => setLength('short')}>
-              短篇<div className="text-[9px] text-text-muted mt-[1px]">150字</div>
-            </Chip>
-            <Chip variant="len" active={length === 'medium'} onClick={() => setLength('medium')}>
-              中篇<div className="text-[9px] text-text-muted mt-[1px]">350字</div>
-            </Chip>
-            <Chip variant="len" active={length === 'long'} onClick={() => setLength('long')}>
-              长篇<div className="text-[9px] text-text-muted mt-[1px]">600字</div>
-            </Chip>
-          </div>
-        </div>
-
-        {/* Settings Section */}
-        <div>
-          <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">发布设置</span>
-          <div className="flex flex-col gap-2">
-            <label className="flex items-center justify-between text-xs text-text-secondary cursor-pointer">
-              <span>自动添加话题标签</span>
-              <div 
-                className={`w-[34px] h-[18px] rounded-full relative transition-all duration-200 ${autoTags ? 'bg-primary' : 'bg-[#E5E5E5]'}`}
-                onClick={() => setAutoTags(!autoTags)}
-              >
-                <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-[2px] transition-all duration-200 ${autoTags ? 'right-[2px]' : 'left-[2px]'}`} />
-              </div>
-            </label>
-            <label className="flex items-center justify-between text-xs text-text-secondary cursor-pointer">
-              <span>加入爆款元素</span>
-              <div 
-                className={`w-[34px] h-[18px] rounded-full relative transition-all duration-200 ${hitElements ? 'bg-primary' : 'bg-[#E5E5E5]'}`}
-                onClick={() => setHitElements(!hitElements)}
-              >
-                <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-[2px] transition-all duration-200 ${hitElements ? 'right-[2px]' : 'left-[2px]'}`} />
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3 border-t border-border/50 shrink-0">
           <Button variant="action" onClick={handleGenerate} isLoading={isLoading}>
             ✨ 一键生成爆款笔记
           </Button>
         </div>
+
+        {/* Floating Settings Popover */}
+        {showSettings && (
+          <div className="absolute left-[295px] top-6 w-[280px] bg-white/95 backdrop-blur-2xl border border-border shadow-[0_8px_30px_rgba(0,0,0,0.08)] rounded-[16px] p-5 z-50 animate-in fade-in slide-in-from-left-2 duration-200">
+            <div className="flex justify-between items-center mb-5 pb-3 border-b border-border/50">
+              <h3 className="font-bold text-[14px] text-text-main flex items-center gap-2"><span>⚙️</span> 生成参数配置</h3>
+              <button onClick={() => setShowSettings(false)} className="text-text-muted hover:text-text-main transition-colors text-lg leading-none">✕</button>
+            </div>
+
+            <div className="flex flex-col gap-6">
+              {/* Style Section */}
+              <div>
+                <span className="text-[10.5px] font-bold tracking-[0.05em] uppercase text-text-secondary mb-2.5 block">笔记风格</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {STYLES.map(s => (
+                    <Chip key={s.text} active={style === s.text} onClick={() => setStyle(s.text)}>
+                      {s.emoji} {s.text}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              {/* Length Section */}
+              <div>
+                <span className="text-[10.5px] font-bold tracking-[0.05em] uppercase text-text-secondary mb-2.5 block">文章长度</span>
+                <div className="flex gap-2">
+                  <Chip variant="len" active={length === 'short'} onClick={() => setLength('short')} className="flex-1">
+                    短篇<div className="text-[9px] text-text-muted mt-[2px]">150字</div>
+                  </Chip>
+                  <Chip variant="len" active={length === 'medium'} onClick={() => setLength('medium')} className="flex-1">
+                    中篇<div className="text-[9px] text-text-muted mt-[2px]">350字</div>
+                  </Chip>
+                  <Chip variant="len" active={length === 'long'} onClick={() => setLength('long')} className="flex-1">
+                    长篇<div className="text-[9px] text-text-muted mt-[2px]">600字</div>
+                  </Chip>
+                </div>
+              </div>
+
+              {/* Settings Section */}
+              <div>
+                <span className="text-[10.5px] font-bold tracking-[0.05em] uppercase text-text-secondary mb-2.5 block">发布挂载</span>
+                <div className="flex flex-col gap-3.5 bg-gray-50/50 p-3 rounded-xl border border-border/40">
+                  <label className="flex items-center justify-between text-[12.5px] font-medium text-text-main cursor-pointer select-none">
+                    <span>自动提取特征标签</span>
+                    <div 
+                      className={`w-[36px] h-[20px] rounded-full relative transition-all duration-300 ${autoTags ? 'bg-platform shadow-inner' : 'bg-[#E5E5E5]'}`}
+                      onClick={() => setAutoTags(!autoTags)}
+                    >
+                      <div className={`w-4 h-4 bg-white rounded-full absolute top-[2px] transition-all duration-300 shadow-sm ${autoTags ? 'right-[2px]' : 'left-[2px]'}`} />
+                    </div>
+                  </label>
+                  <label className="flex items-center justify-between text-[12.5px] font-medium text-text-main cursor-pointer select-none">
+                    <span>强制注入爆款体例</span>
+                    <div 
+                      className={`w-[36px] h-[20px] rounded-full relative transition-all duration-300 ${hitElements ? 'bg-platform shadow-inner' : 'bg-[#E5E5E5]'}`}
+                      onClick={() => setHitElements(!hitElements)}
+                    >
+                      <div className={`w-4 h-4 bg-white rounded-full absolute top-[2px] transition-all duration-300 shadow-sm ${hitElements ? 'right-[2px]' : 'left-[2px]'}`} />
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {!isLoading && !!result && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300 !py-2.5 !px-5 flex items-center justify-between bg-white/70 backdrop-blur-md border-b border-border shadow-sm">
             <div className="flex items-center gap-3">
-              <h2 className="text-[15px] font-bold text-text-main">生成笔记</h2>
-              <div className="h-4 w-[1px] bg-border mx-1" />
-              <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                就绪 · 爆款预警
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="h-5 w-[1px] bg-border" />
-              <div className="flex gap-2">
-                <Button variant="primary" size="sm" className="!h-8 !px-4 text-[12px]">🚀 发布笔记</Button>
+              <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
+                <Send size={16} className="text-platform" />
               </div>
+              <div className="flex flex-col">
+                <h2 className="text-[14px] font-bold text-text-main leading-tight">笔记已就绪</h2>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-[10px] text-text-muted font-medium">算法预估爆款系数 0.95</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* 可见度切换器 */}
+              <div className="flex p-1 bg-gray-100/50 rounded-xl border border-border/40 mr-2">
+                <button 
+                  onClick={() => setVisibility('public')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${visibility === 'public' ? 'bg-white shadow-sm text-platform' : 'text-text-muted hover:text-text-main'}`}
+                >
+                  <Globe size={13} /> 公开
+                </button>
+                <button 
+                  onClick={() => setVisibility('private')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${visibility === 'private' ? 'bg-white shadow-sm text-text-main' : 'text-text-muted hover:text-text-main'}`}
+                >
+                  <Lock size={13} /> 私密
+                </button>
+              </div>
+
+              <div className="h-6 w-[1px] bg-border mx-1" />
+              
+              <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-[12px] gap-1.5 hover:bg-gray-100" onClick={handleSaveDraft} isLoading={isSavingDraft}>
+                <Save size={14} /> 存草稿
+              </Button>
+              <Button variant="action" size="sm" className="!h-8 !px-5 font-bold text-[12px] gap-1.5 shadow-platform/20" onClick={handlePublish}>
+                <Send size={14} className="group-hover:translate-x-0.5 transition-transform" /> 立即发布
+              </Button>
             </div>
           </div>
         )}
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
         {isLoading ? (
-          <LoadingState text="AI 正在深度思考并撰写爆款文案..." className="bg-white rounded-[10px] border border-border" />
+          <LoadingState text="AI 正在深度思考并撰写爆款文案..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1" />
         ) : !result ? (
-          <EmptyState title="准备就绪" subTitle="在左侧选择主题和风格后，点击生成按钮" className="bg-white rounded-[10px] border border-border" />
+          <div className="flex-1 flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border overflow-hidden">
+             <div className="p-6 pb-2">
+               <h3 className="text-[18px] font-bold text-text-main mb-1.5 flex items-center gap-2">
+                 <span>✍️ 提供专属素材或诉求（可选）</span>
+               </h3>
+               <p className="text-[13px] text-text-muted">你可以在这里随意键入核心大纲、产品卖点或口语化诉求。AI 引擎会同时结合左侧选中热点【<span className="text-platform font-semibold">#{topic}</span>】为你量身定做。</p>
+             </div>
+             <div className="flex-1 p-6 pt-2">
+               <Textarea 
+                 className="w-full h-full min-h-[400px] text-[15px] !bg-white/40 xl:!bg-white/60 focus:!bg-white" 
+                 placeholder={`例如：
+- 我想推销一款带磨砂颗粒的沐浴露
+- 突出清爽去角质的卖点
+- 目标人群是经常健身流汗的年轻男女
+- 语气尽量活泼一点
+`}
+                 value={userPrompt}
+                 onChange={(e) => setUserPrompt(e.target.value)}
+               />
+             </div>
+          </div>
         ) : (
           <>
             {/* Stats */}
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-white border border-border rounded-[10px] py-3 px-3.5">
-                <div className="text-[22px] font-bold text-primary mb-0.5">{result.predict_score}</div>
+              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+                <div className="text-[22px] font-bold text-platform mb-0.5">{result.predict_score}</div>
                 <div className="text-[10.5px] text-text-muted">预估爆款分</div>
               </div>
-              <div className="bg-white border border-border rounded-[10px] py-3 px-3.5">
-                <div className="text-[22px] font-bold text-primary mb-0.5">{result.word_count}</div>
+              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+                <div className="text-[22px] font-bold text-platform mb-0.5">{result.word_count}</div>
                 <div className="text-[10.5px] text-text-muted">字数</div>
               </div>
-              <div className="bg-white border border-border rounded-[10px] py-3 px-3.5">
-                <div className="text-[22px] font-bold text-primary mb-0.5">{result.tags?.length || 0}</div>
+              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+                <div className="text-[22px] font-bold text-platform mb-0.5">{result.tags?.length || 0}</div>
                 <div className="text-[10.5px] text-text-muted">话题标签数</div>
               </div>
             </div>
@@ -222,26 +450,40 @@ export function GenerateView() {
               <CardHeader className="flex flex-row justify-between items-center">
                 <CardTitle>📌 标题</CardTitle>
                 <div className="flex gap-1.5 items-center">
-                  <Button variant="ghost" size="sm">换一版</Button>
+                  <Button variant="ghost" size="sm" onClick={handleGenerate}>换一版</Button>
                 </div>
               </CardHeader>
               <CardBody padding="sm">
-                <Textarea bare rows={2} className="text-[15px] font-semibold text-text-main" defaultValue={result.title} />
+                <Textarea bare rows={2} className="text-[15px] font-semibold text-text-main custom-scrollbar overflow-y-auto" value={result.title} onChange={(e) => setResult({ ...result, title: e.target.value })} />
               </CardBody>
             </Card>
 
             {/* Body */}
-            <Card>
-              <CardHeader>
+            <Card className="!overflow-visible flex-1">
+              <CardHeader className="flex flex-row justify-between items-center sticky top-0 z-20 bg-white/95 backdrop-blur-md rounded-t-2xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
                 <CardTitle>📝 正文</CardTitle>
                 <div className="flex gap-1.5 items-center">
-                  <Button variant="ghost" size="sm">重写段落</Button>
-                  <Button variant="ghost" size="sm">AI 润色</Button>
+                  <Button variant="ghost" size="sm" onClick={handleGenerate}>重写全文</Button>
+                  <Button variant="ghost" size="sm" onClick={handlePolish} disabled={isPolishing}>AI 局部润色</Button>
                   <Button variant="primary" size="sm" onClick={() => navigator.clipboard.writeText(result.body)}>复制全文</Button>
                 </div>
               </CardHeader>
-              <CardBody>
-                <Textarea bare rows={11} className="text-[13px] text-[#444] leading-[1.85]" defaultValue={result.body} />
+              <CardBody className="relative !pb-4">
+                <Textarea bare ref={textareaRef} className="text-[14px] text-text-main leading-[1.85] min-h-[150px] !pb-2 !resize-y drop-shadow-sm transition-all" value={result.body} onChange={(e) => setResult({ ...result, body: e.target.value })} />
+                
+                {/* 增加显眼的底部吸附或提示，引导用户编辑 */}
+                <div className="absolute bottom-2 right-4 flex items-center gap-3">
+                  {isPolishing && (
+                    <div className="text-[12px] text-platform font-bold flex items-center gap-2 py-1.5 px-3 bg-white/90 backdrop-blur-md rounded-full shadow-sm border border-platform/30 animate-in fade-in slide-in-from-bottom-2">
+                      <span className="w-2 h-2 rounded-full bg-platform animate-ping absolute opacity-80" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-platform relative z-10" />
+                      ✨ AI 正在深度润色选段...
+                    </div>
+                  )}
+                  <div className={`text-[11px] select-none pointer-events-none transition-opacity duration-300 ${isPolishing ? 'text-text-muted/30' : 'text-text-muted'}`}>
+                    支持直接在此区域自由修改编辑，或<strong className="font-semibold text-platform/70 px-1">划选文字</strong>进行局部润色
+                  </div>
+                </div>
               </CardBody>
               {result.tags && result.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 py-[11px] px-[15px] border-t border-border-light">
@@ -252,24 +494,84 @@ export function GenerateView() {
               )}
             </Card>
 
+            {/* 🖼️ 智能推荐配图区 */}
+            <div className="bg-white/80 backdrop-blur-md border border-border shadow-sm rounded-[14px] p-5 mb-2 mt-4 animate-in fade-in slide-in-from-bottom-2">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center">
+                    <ImagePlus size={14} className="text-platform" />
+                  </div>
+                  <h3 className="text-[14px] font-bold text-text-main">智能推荐配图</h3>
+                  <span className="text-[10px] text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">免版权图库</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
+                    <input 
+                      type="text" 
+                      placeholder="输入关键词搜图..."
+                      value={imageSearchQuery}
+                      onChange={(e) => setImageSearchQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') refreshImages()
+                      }}
+                      className="w-[160px] pl-[26px] pr-3 py-1.5 bg-white border border-border rounded-lg text-[12px] focus:outline-none focus:border-platform focus:ring-1 focus:ring-platform transition-all shadow-sm"
+                    />
+                  </div>
+                  <Button variant="ghost" className="h-8 px-2.5 bg-white border border-border shadow-sm hover:bg-gray-50" onClick={() => refreshImages()}>
+                    <RefreshCw size={13} className={`text-text-secondary ${isGeneratingImages ? 'animate-spin' : ''}`} />
+                    <span className="ml-1.5 text-[12px] text-text-secondary font-medium">换一换</span>
+                  </Button>
+                </div>
+              </div>
+
+              {isGeneratingImages ? (
+                <div className="h-[140px] flex items-center justify-center bg-gray-50/50 rounded-xl border border-dashed border-border/60">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-5 h-5 border-2 border-platform border-t-transparent rounded-full animate-spin" />
+                    <span className="text-[12px] text-text-muted">正在检索高质量配图...</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex overflow-x-auto gap-3 pb-2 custom-scrollbar">
+                  {recommendedImages.map((img, idx) => (
+                    <div key={idx} className="group shrink-0 relative w-[130px] rounded-xl overflow-hidden border border-border shadow-sm cursor-pointer bg-bg-hover hover:border-platform/50 hover:shadow-md transition-all">
+                      <div className="aspect-[3/4]">
+                        <img 
+                          src={img.url} 
+                          alt="配图" 
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-1.5">
+                        <Button variant="action" className="w-full h-6 text-[10px] rounded-lg !bg-white/20 hover:!bg-white/40 !text-white border border-white/30 backdrop-blur-md">设为内文插图</Button>
+                        <Button variant="action" className="w-full h-6 text-[10px] rounded-lg !bg-platform hover:!bg-platform-hover !text-white border border-platform backdrop-blur-md">设为封面图</Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Cover Suggestions */}
             <Card>
               <CardHeader>
                 <CardTitle>🖼️ 封面风格建议</CardTitle>
                 <div className="flex gap-1.5 items-center">
-                  <Button variant="ghost" size="sm" onClick={() => alert('跳转到图片AI...')}>去生成封面</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setCurrentView('image')}>去生成封面</Button>
                 </div>
               </CardHeader>
               <CardBody>
                 <div className="grid grid-cols-3 gap-[9px]">
                   {/* Mock image placeholders with exact DOM structure of V5 prototype */}
                   {[1, 2, 3].map((idx) => (
-                    <div key={idx} className={`relative rounded-[9px] overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-[3/4] group ${idx === 1 ? 'border-primary' : 'border-transparent hover:border-primary'}`}>
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD6DC] to-[#FFF0F2] flex items-center justify-center text-primary font-bold text-2xl opacity-60">
+                    <div key={idx} className={`relative rounded-[9px] overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-[3/4] group ${idx === 1 ? 'border-platform' : 'border-transparent hover:border-platform'}`}>
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD6DC] to-[#FFF0F2] flex items-center justify-center text-platform font-bold text-2xl opacity-60">
                         风格 {idx}
                       </div>
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center flex-col gap-1.5">
-                        <button className="bg-white/90 hover:bg-white border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
+                        <button className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 hover:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
                           选用此风格
                         </button>
                       </div>

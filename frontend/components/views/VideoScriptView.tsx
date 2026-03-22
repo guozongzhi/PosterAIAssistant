@@ -48,7 +48,7 @@ export function VideoScriptView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[276px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[276px] xl:w-full shrink-0">
+      <div className="panel-left w-[276px] xl:w-full shrink-0">
         
         {/* Topic Section */}
         <div>
@@ -64,7 +64,7 @@ export function VideoScriptView() {
             {['晨间routine', 'Excel技巧', '好物开箱'].map((hot, idx) => (
               <React.Fragment key={hot}>
                 <span 
-                  className="text-[10.5px] text-primary cursor-pointer hover:underline"
+                  className="text-[10.5px] text-platform cursor-pointer hover:underline"
                   onClick={() => setTopic(hot)}
                 >
                   {hot}
@@ -84,7 +84,7 @@ export function VideoScriptView() {
                 key={t}
                 onClick={() => setVideoType(t)}
                 className={`py-1.5 px-3 border rounded-full text-[11px] font-medium cursor-pointer transition-all duration-150
-                  ${videoType === t ? 'border-primary bg-primary text-white shadow-sm' : 'border-border bg-white text-text-secondary hover:border-[#FFD6DC]'}`}
+                  ${videoType === t ? 'border-platform bg-platform text-white shadow-sm' : 'border-border bg-white/50 backdrop-blur-xl/60 backdrop-blur-md text-text-secondary hover:border-platform/30'}`}
               >
                 {t}
               </div>
@@ -100,8 +100,8 @@ export function VideoScriptView() {
               <div 
                 key={p.name}
                 onClick={() => setPlatform(`${p.icon} ${p.name}`)}
-                className={`flex flex-col items-center py-2 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${platform.includes(p.name) ? 'border-primary bg-primary-light text-primary' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${platform.includes(p.name) ? 'border-platform bg-platform-light text-platform' : 'border-border'}`}
               >
                 <div className="text-[18px] mb-0.5">{p.icon}</div>
                 <div className="text-[11px] font-medium text-text-secondary">{p.name}</div>
@@ -130,8 +130,8 @@ export function VideoScriptView() {
               <div 
                 key={r.label}
                 onClick={() => setRhythm(r.label)}
-                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${rhythm === r.label ? 'border-primary bg-primary-light' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${rhythm === r.label ? 'border-platform bg-platform-light' : 'border-border'}`}
               >
                 <div className="text-[12px] font-medium text-text-main">{r.label}</div>
                 <div className="text-[9px] text-text-muted">{r.sub}</div>
@@ -153,7 +153,7 @@ export function VideoScriptView() {
             ].map(opt => (
               <label key={opt.id} className="flex items-center justify-between group cursor-pointer">
                 <span className="text-[12px] text-text-secondary group-hover:text-text-main transition-colors">{opt.label}</span>
-                <input type="checkbox" defaultChecked={opt.checked} className="accent-primary w-3.5 h-3.5" />
+                <input type="checkbox" defaultChecked={opt.checked} className="accent-platform w-3.5 h-3.5" />
               </label>
             ))}
           </div>
@@ -165,9 +165,9 @@ export function VideoScriptView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state !== 'empty' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">生成结果</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -191,17 +191,17 @@ export function VideoScriptView() {
             icon="🎞️" 
             title="填写主题，AI 生成完整视频脚本" 
             subTitle="分镜描述 · 旁白台词 · 镜头运动 时间轴规划 · 钩子设计"
-            className="bg-white rounded-[10px] border border-border" 
+            className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
           />
         ) : state === 'generating' ? (
-          <LoadingState text="AI 正在导演您的视觉大片，规划每一个运镜细节..." className="bg-white rounded-[10px] border border-border" />
+          <LoadingState text="AI 正在导演您的视觉大片，规划每一个运镜细节..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
         ) : (
           <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full pb-4">
             
             {/* Hook Card */}
-            <Card className="bg-[#FFF8F8] border-primary/20">
+            <Card className="bg-[#FFF8F8] border-platform/20">
                <CardHeader className="pb-2">
-                <CardTitle className="text-primary text-[14px]">🔥 黄金 3 秒钩子 (Hook)</CardTitle>
+                <CardTitle className="text-platform text-[14px]">🔥 黄金 3 秒钩子 (Hook)</CardTitle>
               </CardHeader>
               <CardBody padding="sm">
                 <div className="text-[13px] font-bold text-text-main leading-relaxed">
@@ -236,7 +236,7 @@ export function VideoScriptView() {
                       { id: '04', visual: '全景：博主在阳光下醒来，神清气爽。', audio: '坚持一周，你会回来感谢我的！' },
                     ].map((row, i) => (
                       <tr key={i} className="border-b border-border-light hover:bg-secondary/20 transition-colors">
-                        <td className="py-3 px-4 text-[12px] font-mono font-bold text-primary">{row.id}</td>
+                        <td className="py-3 px-4 text-[12px] font-mono font-bold text-platform">{row.id}</td>
                         <td className="py-3 px-4 text-[12.5px] text-text-main leading-relaxed">{row.visual}</td>
                         <td className="py-3 px-4 text-[12.5px] italic text-text-secondary leading-relaxed">“{row.audio}”</td>
                       </tr>

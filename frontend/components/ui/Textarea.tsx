@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react'
+import clsx from 'clsx'
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   bare?: boolean
@@ -10,7 +11,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
       return (
         <textarea
           ref={ref}
-          className={`w-full border-none outline-none resize-none bg-transparent leading-[1.8] font-sans text-text-main ${className}`}
+          className={clsx(
+            "w-full border-none outline-none resize-none bg-transparent leading-relaxed font-sans text-text-main",
+            className
+          )}
           {...props}
         />
       )
@@ -19,7 +23,14 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={`w-full border border-border rounded-lg py-2.5 px-3 font-sans text-[12.5px] text-text-main bg-secondary outline-none resize-none leading-[1.75] transition-colors duration-150 placeholder:text-[#CCC] focus:border-primary focus:bg-white focus:shadow-[0_0_0_3px_rgba(255,36,66,0.08)] ${className}`}
+        className={clsx(
+          "w-full border border-border/60 rounded-xl py-3 px-3.5 font-sans text-[13px] text-text-main leading-relaxed",
+          "bg-white/60 backdrop-blur-sm outline-none resize-none transition-all duration-300 custom-scrollbar",
+          "placeholder:text-text-muted/60",
+          "hover:border-platform/30 hover:bg-white/80",
+          "focus:border-platform focus:bg-white focus:shadow-[0_0_0_3px_var(--platform-accent-light)]",
+          className
+        )}
         {...props}
       />
     )

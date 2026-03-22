@@ -3,24 +3,27 @@ import React from 'react'
 export function Spinner({ className = '' }: { className?: string }) {
   return (
     <div 
-      className={`w-[26px] h-[26px] border-[2.5px] border-[#FFD6DC] border-t-primary rounded-full animate-spin ${className}`}
+      className={`w-6 h-6 border-[2.5px] border-platform-light border-t-platform rounded-full animate-spin ${className}`}
     />
   )
 }
 
-export function LoadingState({ className = '', text = '加载中...' }: { className?: string; text?: string }) {
+export function LoadingState({ className = '', text = 'AI 正在思考中...' }: { className?: string; text?: string }) {
   return (
-    <div className={`flex flex-col items-center justify-center p-[50px] gap-3 flex-1 ${className}`}>
-      <Spinner />
-      <div className="text-[12.5px] text-text-muted">{text}</div>
+    <div className={`flex flex-col items-center justify-center p-12 gap-4 flex-1 ${className}`}>
+      <div className="relative">
+        <Spinner className="w-8 h-8 relative z-10" />
+        <div className="absolute inset-0 bg-platform/20 blur-xl rounded-full scale-150 animate-pulse" />
+      </div>
+      <div className="text-[13px] font-medium text-text-secondary animate-pulse">{text}</div>
     </div>
   )
 }
 
 export function EmptyState({ 
   className = '', 
-  icon = '📭', 
-  title = '暂无数据', 
+  icon = '✨', 
+  title = '等待灵感降临', 
   subTitle = '' 
 }: { 
   className?: string; 
@@ -29,10 +32,12 @@ export function EmptyState({
   subTitle?: string; 
 }) {
   return (
-    <div className={`flex flex-col items-center justify-center py-[60px] px-5 gap-2.5 flex-1 ${className}`}>
-      <div className="text-[42px] mb-1">{icon}</div>
-      <div className="text-[14px] font-medium text-[#AAA]">{title}</div>
-      {subTitle && <div className="text-[12px] text-[#CCC] text-center">{subTitle}</div>}
+    <div className={`flex flex-col items-center justify-center py-16 px-6 gap-3 flex-1 ${className}`}>
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-platform/10 to-transparent flex items-center justify-center text-[32px] mb-2 shadow-sm animate-float">
+        {icon}
+      </div>
+      <div className="text-[15px] font-bold text-text-main">{title}</div>
+      {subTitle && <div className="text-[13px] text-text-muted text-center max-w-[280px] leading-relaxed">{subTitle}</div>}
     </div>
   )
 }

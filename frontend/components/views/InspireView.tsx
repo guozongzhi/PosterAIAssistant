@@ -14,7 +14,7 @@ import { Settings2 } from 'lucide-react'
 
 // CATEGORIES constant removed, now managed via appStore.activeCategories
 const COLOR_CLASSES = [
-  'after:bg-[#FF2442]',
+  'after:bg-platform',
   'after:bg-[#FF6B47]',
   'after:bg-[#A855F7]',
   'after:bg-[#3B82F6]',
@@ -74,7 +74,7 @@ export function InspireView() {
   }
 
   return (
-    <div className="flex flex-col bg-background h-full overflow-hidden">
+    <div className="flex flex-col  h-full overflow-hidden">
       {/* Body Content Area - Top Header removed as per user request to avoid redundancy with Topbar */}
       <div className="overflow-y-auto p-5 flex flex-col gap-5 flex-1 custom-scrollbar">
         {/* Filters and Actions */}
@@ -101,7 +101,7 @@ export function InspireView() {
           </div>
           <button 
             onClick={() => fetchFeed(activeCategory)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-text-secondary hover:bg-bg-secondary hover:text-primary transition-all border border-transparent hover:border-border-light active:scale-95 flex-shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-text-secondary hover:bg-bg-secondary hover:text-platform transition-all border border-transparent hover:border-border-light active:scale-95 flex-shrink-0"
           >
             <RotateCw className={clsx("w-3.5 h-3.5", isLoading && "animate-spin")} />
             刷新热榜
@@ -110,9 +110,9 @@ export function InspireView() {
 
         {/* Content Grid */}
         {isLoading ? (
-          <LoadingState text="正在搜索全网热门灵感..." className="bg-white rounded-[10px] border border-border p-12" />
+          <LoadingState text="正在搜索全网热门灵感..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border p-12" />
         ) : items.length === 0 ? (
-          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="bg-white rounded-[10px] border border-border p-12" />
+          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border p-12" />
         ) : (
           <div className="grid grid-cols-3 gap-4 pb-4">
             {items.map((item, index) => {
@@ -122,7 +122,7 @@ export function InspireView() {
               return (
                 <div 
                   key={item.feed_id}
-                  className={`flex flex-col bg-white border border-border rounded-[10px] transition-all duration-300 relative overflow-hidden hover:border-[#FFD6DC] hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(255,36,66,0.12)] group`}
+                  className={`flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] transition-all duration-300 relative overflow-hidden hover:border-platform/30 hover:-translate-y-1 hover:shadow-[0_8px_24px_var(--platform-accent-light)] group`}
                 >
                   <div className={`absolute top-0 right-0 w-16 h-16 rounded-bl-[64px] opacity-[0.06] z-0 transition-opacity group-hover:opacity-[0.12] ${bgClass}`}></div>
                   
@@ -156,7 +156,7 @@ export function InspireView() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-end p-4 gap-3">
                         <button 
                           onClick={(e) => handleUseItem(item, e)}
-                          className="w-full bg-white text-primary rounded-[10px] py-2.5 text-[13px] font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-primary hover:text-white transition-all transform translate-y-4 group-hover:translate-y-0"
+                          className="w-full bg-white/50 backdrop-blur-xl/60 backdrop-blur-md text-platform rounded-[10px] py-2.5 text-[13px] font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-platform hover:text-white transition-all transform translate-y-4 group-hover:translate-y-0"
                         >
                           <Copy className="w-4 h-4" />
                           复刻爆款笔记
@@ -173,7 +173,7 @@ export function InspireView() {
 
                   {/* 详情区 */}
                   <div className="p-4 flex flex-col flex-1 z-10">
-                    <div className="text-[14px] font-bold mb-3 line-clamp-2 text-text-main leading-[1.5] group-hover:text-primary transition-colors h-[42px]">
+                    <div className="text-[14px] font-bold mb-3 line-clamp-2 text-text-main leading-[1.5] group-hover:text-platform transition-colors h-[42px]">
                       {item.title || '无标题热门笔记'}
                     </div>
                     
@@ -192,7 +192,7 @@ export function InspireView() {
                       </div>
                       
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <span className="text-[11px] font-bold text-primary flex items-center gap-1">
+                        <span className="text-[11px] font-bold text-platform flex items-center gap-1">
                           <span className="opacity-70">❤️</span>
                           {formatLikes(item.likes)}
                         </span>
@@ -217,7 +217,7 @@ export function InspireView() {
 function Button({ children, variant, size, className, ...props }: any) {
     const base = "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
     const variants: any = {
-      primary: "bg-primary text-white hover:bg-primary/90",
+      primary: "bg-platform text-white hover:bg-platform/90",
       ghost: "hover:bg-secondary text-text-secondary hover:text-text-main",
     }
     const sizes: any = {

@@ -52,7 +52,7 @@ export function BlogView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[280px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[280px] xl:w-full shrink-0">
+      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[280px] xl:w-full shrink-0">
         
         {/* Topic Section */}
         <div>
@@ -68,7 +68,7 @@ export function BlogView() {
             {['职场晋升', 'AI效率', '极简生活'].map((hot, idx) => (
               <React.Fragment key={hot}>
                 <span 
-                  className="text-[10.5px] text-primary cursor-pointer hover:underline"
+                  className="text-[10.5px] text-platform cursor-pointer hover:underline"
                   onClick={() => setTopic(hot)}
                 >
                   {hot}
@@ -87,8 +87,8 @@ export function BlogView() {
               <div 
                 key={t.name}
                 onClick={() => setBlogType(t.name)}
-                className={`flex flex-col items-center py-2.5 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${blogType === t.name ? 'border-primary bg-primary-light text-primary' : 'border-border'}`}
+                className={`flex flex-col items-center py-2.5 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${blogType === t.name ? 'border-platform bg-platform-light text-platform' : 'border-border'}`}
               >
                 <div className="text-lg mb-0.5">{t.icon}</div>
                 <div className="text-[11px] font-medium text-text-secondary">{t.name}</div>
@@ -106,7 +106,7 @@ export function BlogView() {
                 key={p.name}
                 onClick={() => setPlatform(p.name)}
                 className={`flex items-center gap-1.5 py-1.5 px-3 border-[1.5px] rounded-full cursor-pointer transition-all duration-150 text-[11px] font-medium
-                  ${platform === p.name ? 'border-primary bg-primary-light text-primary' : 'border-border bg-white text-text-secondary hover:border-[#FFD6DC]'}`}
+                  ${platform === p.name ? 'border-platform bg-platform-light text-platform' : 'border-border bg-white/50 backdrop-blur-xl/60 backdrop-blur-md text-text-secondary hover:border-platform/30'}`}
               >
                 <div className="w-1.5 h-1.5 rounded-full" style={{ background: p.color }} />
                 {p.name}
@@ -123,8 +123,8 @@ export function BlogView() {
               <div 
                 key={l.label}
                 onClick={() => setLength(l.label)}
-                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                  ${length === l.label ? 'border-primary bg-primary-light' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                  ${length === l.label ? 'border-platform bg-platform-light' : 'border-border'}`}
               >
                 <div className="text-[12px] font-medium text-text-main">{l.label}</div>
                 <div className="text-[9px] text-text-muted">{l.sub}</div>
@@ -157,7 +157,7 @@ export function BlogView() {
             ].map(opt => (
               <label key={opt.id} className="flex items-center justify-between group cursor-pointer">
                 <span className="text-[12px] text-text-secondary group-hover:text-text-main transition-colors">{opt.label}</span>
-                <input type="checkbox" defaultChecked={opt.defaultChecked} className="accent-primary w-3.5 h-3.5" />
+                <input type="checkbox" defaultChecked={opt.defaultChecked} className="accent-platform w-3.5 h-3.5" />
               </label>
             ))}
           </div>
@@ -169,9 +169,9 @@ export function BlogView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state !== 'empty' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">生成结果</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -195,10 +195,10 @@ export function BlogView() {
             icon="✒️" 
             title="输入主题，AI 生成完整博客" 
             subTitle="大纲规划 · 分段写作 · SEO 优化 支持多平台分发"
-            className="bg-white rounded-[10px] border border-border" 
+            className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
           />
         ) : state === 'generating' ? (
-          <LoadingState text="AI 正在构思大纲并分段撰写万字长文..." className="bg-white rounded-[10px] border border-border" />
+          <LoadingState text="AI 正在构思大纲并分段撰写万字长文..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
         ) : (
           <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full pb-4">
             <Card className="flex-1 flex flex-col min-h-0">
@@ -223,7 +223,7 @@ export function BlogView() {
                     <h2 className="text-[18px] font-bold text-text-main mt-8 mb-4">2. 可复用的能力才是壁垒</h2>
                     <p>如果你的技能只能在现在的岗位上生效，那你永远无法适应更高级别的挑战。建立自己的方法论体系，让你在不同部门甚至不同公司都能快速立足。</p>
                     
-                    <p className="border-l-4 border-primary/20 pl-4 py-2 italic text-text-muted bg-primary/5 rounded-r-md">
+                    <p className="border-l-4 border-platform/20 pl-4 py-2 italic text-text-muted bg-platform/5 rounded-r-md">
                       “职场的核心逻辑，就是不断提升你解决不确定性问题的能力。”
                     </p>
                     
@@ -242,7 +242,7 @@ export function BlogView() {
                 <CardBody padding="sm">
                   <div className="flex flex-wrap gap-1.5">
                     {['职场进阶', '底层逻辑', '职业规划', '晋升机会', '效能管理'].map(k => (
-                      <span key={k} className="bg-secondary text-primary font-medium text-[10.5px] px-2 py-0.5 rounded-md">
+                      <span key={k} className="bg-secondary text-platform font-medium text-[10.5px] px-2 py-0.5 rounded-md">
                         {k}
                       </span>
                     ))}

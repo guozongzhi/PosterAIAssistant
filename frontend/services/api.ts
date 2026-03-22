@@ -31,6 +31,18 @@ export const ContentService = {
   /** 内容生成 */
   generatePost(data: GeneratePostRequest): Promise<ApiResponse<GeneratePostResponse>> {
     return apiClient.post('/content/generate-post', data)
+  },
+  /** 局部定向润色 */
+  polishText(text: string, instruction?: string): Promise<ApiResponse<{text: string}>> {
+    return apiClient.post('/content/polish', { text, instruction })
+  },
+  /** 发布至平台 */
+  publishPost(data: any): Promise<ApiResponse<any>> {
+    return apiClient.post('/content/publish', data)
+  },
+  /** 保存为草稿 */
+  saveDraft(data: any): Promise<ApiResponse<any>> {
+    return apiClient.post('/content/save-draft', data)
   }
 }
 
@@ -77,6 +89,10 @@ export const ConfigService = {
   /** 测试指定领域的模型连通性 */
   testModelConnection(domain: string): Promise<ApiResponse<any>> {
     return apiClient.post('/config/models/test', { domain })
+  },
+  /** 向后端热保存覆盖的定制配置 */
+  saveModelConfig(data: any): Promise<ApiResponse<any>> {
+    return apiClient.post('/config/models/save', data)
   },
 }
 

@@ -3,7 +3,8 @@
 import React, { useState } from 'react'
 import { MCPService } from '@/services/api'
 import { useAppStore } from '@/stores/appStore'
-import { X, CheckCircle2, Cookie, ClipboardPaste, ExternalLink, AlertCircle, Monitor } from 'lucide-react'
+import { X, CheckCircle2, Cookie, ClipboardPaste, ExternalLink, AlertCircle, Monitor, Loader2, ShieldCheck, ArrowRight } from 'lucide-react'
+import clsx from 'clsx'
 
 interface UserAuthModalProps {
   isOpen: boolean
@@ -13,51 +14,60 @@ interface UserAuthModalProps {
 const STEPS = [
   {
     icon: ExternalLink,
-    title: '打开小红书网页版',
-    desc: '在浏览器中访问 xiaohongshu.com 并登录你的账号',
+    title: '第一步：访问站点',
+    desc: '在浏览器中打开小红书网页版并确保已处于登录状态。',
     link: 'https://www.xiaohongshu.com',
+    color: 'text-blue-500',
+    bgColor: 'bg-blue-50'
   },
   {
     icon: Monitor,
-    title: '从「网络」面板复制',
-    desc: '按 F12 → 网络(Network) → 刷新页面 → 点击任意请求 → 在「标头(Headers)」中找到「Cookie」→ 右键点击「复制值(Copy value)」',
+    title: '第二步：精准提取',
+    desc: 'F12 打开控制台 → 网络 (Network) → 刷新 → 点击任意接口 → 在 Header 中完整复制 Cookie 字段。',
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-50'
   },
   {
     icon: ClipboardPaste,
-    title: '粘贴并确认导入',
-    desc: '在下方输入框粘贴（Ctrl+V），必须包含 web_session 等关键字段',
+    title: '第三步：粘贴并同步',
+    desc: '将获取的内容粘贴至下方。系统将自动建立安全通信信道并拉取侧写。',
+    color: 'text-green-500',
+    bgColor: 'bg-green-50'
   },
 ]
 
 export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
   const [cookieInput, setCookieInput] = useState('')
-  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'syncing' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const { currentPlatform, updateAccount } = useAppStore()
 
+  const handleClose = () => {
+    onClose()
+    setTimeout(() => {
+      setStatus('idle')
+      setCookieInput('')
+      setErrorMsg('')
+    }, 300)
+  }
+
   const handleSubmit = async () => {
     if (currentPlatform !== 'xiaohongshu') {
-        alert('该平台的自动同步功能正在开发中，请先使用小红书平台。')
+        alert('当前仅支持小红书平台的自动化信道同步。')
         return
     }
 
     const trimmed = cookieInput.trim()
     if (!trimmed) {
-      setErrorMsg('请先粘贴 Cookie 内容')
+      setErrorMsg('请粘贴有效的 Cookie 内容')
       setStatus('error')
       return
     }
 
     if (trimmed.includes('…')) {
-      setErrorMsg('检测到省略号 (…)，请勿直接从 Console 复制，请按步骤 2 从 Network 面板获取完整版本')
+      setErrorMsg('检测到省略号，请从 Headers 面板复制“原始值”，而非 Console 打印值。')
       setStatus('error')
       return
-    }
-
-    if (!trimmed.includes('web_session') && !trimmed.includes('a1')) {
-        setErrorMsg('Cookie 格式不完整，请确保复制了完整的 Request Cookie')
-        setStatus('error')
-        return
     }
 
     try {
@@ -66,49 +76,38 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
       const res = await MCPService.importCookies(trimmed)
 
       if (res.code === 200) {
-        // 1. 尝试触发一次状态检查，确保同步完成
+        setStatus('syncing')
+        
+        // 触发后端全量同步
         try {
             const statusRes = await MCPService.checkLoginStatus()
             if (statusRes.code === 200 && statusRes.data?.is_logged_in) {
-                 // 1. 立即设置基本登录状态，让侧边栏显示“同步中”
                  updateAccount('xiaohongshu', { isConnected: true, isSyncing: true })
-
-                 // 2. 触发详细信息抓取
-                 MCPService.getMyProfile().then(profileRes => {
-                    if (profileRes.code === 200 && profileRes.data) {
-                        updateAccount('xiaohongshu', {
-                            id: profileRes.data.userBasicInfo?.redId,
-                            nickname: profileRes.data.userBasicInfo?.nickname,
-                            avatar: profileRes.data.userBasicInfo?.images,
-                            isConnected: true,
-                            isSyncing: false,
-                            details: profileRes.data
-                        })
-                    }
-                 }).catch(e => console.log('Silent profile sync:', e))
+                 
+                 const profileRes = await MCPService.getMyProfile()
+                 if (profileRes.code === 200 && profileRes.data) {
+                    updateAccount('xiaohongshu', {
+                        id: profileRes.data.userBasicInfo?.redId,
+                        nickname: profileRes.data.userBasicInfo?.nickname,
+                        avatar: profileRes.data.userBasicInfo?.images,
+                        isConnected: true,
+                        isSyncing: false,
+                        details: profileRes.data
+                    })
+                 }
             }
         } catch (e) {
-            console.error('Initial status check failed:', e)
+            console.error('Sync failed but login persisted:', e)
         }
 
         setStatus('success')
-
-        // 2. 收到响应并确认后，稍作停留再关闭，给用户明确反馈
-        setTimeout(() => {
-          onClose()
-          setStatus('idle')
-          setCookieInput('')
-        }, 1500)
+        setTimeout(handleClose, 1500)
       } else {
-        setErrorMsg('导入失败: ' + (res.message || '服务器响应异常'))
+        setErrorMsg(res.message || '令牌校验失败，请检查 Cookie 完整性')
         setStatus('error')
       }
     } catch (err: any) {
-      const detail = err?.response?.data?.detail 
-                     || err?.response?.data?.message 
-                     || err?.message 
-                     || '未知网络异常'
-      setErrorMsg(`系统拦截: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`)
+      setErrorMsg(err?.response?.data?.detail || err?.message || '网络通信中断')
       setStatus('error')
     }
   }
@@ -116,109 +115,109 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-white rounded-[20px] shadow-2xl w-[480px] overflow-hidden relative animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <div 
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-300" 
+        onClick={handleClose}
+      />
+      
+      <div className="relative w-full max-w-[540px] bg-white rounded-[32px] shadow-2xl shadow-black/10 overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col border border-white">
+        {/* 背景光晕 */}
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-platform/40 via-platform to-platform/40" />
+        
         <button
-          onClick={() => { onClose(); setStatus('idle'); setCookieInput(''); setErrorMsg('') }}
-          className="absolute top-4 right-4 text-text-muted hover:text-text-main transition-colors z-10"
+          onClick={handleClose}
+          className="absolute top-6 right-6 w-8 h-8 flex items-center justify-center rounded-full bg-bg-secondary hover:bg-bg-hover text-text-muted transition-all z-20"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        <div className="p-8 flex flex-col">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-              <Cookie className="w-5 h-5 text-primary" />
+        <div className="p-10">
+          <header className="mb-8">
+            <div className="flex items-center gap-4 mb-2">
+              <div className="w-12 h-12 rounded-2xl bg-platform/10 flex items-center justify-center text-platform shadow-sm">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h2 className="text-[22px] font-bold text-text-main tracking-tight">建立小红书自动化信道</h2>
             </div>
-            <div>
-              <h3 className="text-[17px] font-bold text-text-main">手动导入全量 Cookie</h3>
-              <p className="text-xs text-text-muted mt-0.5">请务必从 Network 面板复制，以包含 HttpOnly 令牌</p>
-            </div>
-          </div>
+            <p className="text-[13px] text-text-muted">通过导入 Session 令牌， Poster AI 将获得在您本地执行发布任务的授权。</p>
+          </header>
 
-          {/* Steps */}
-          <div className="space-y-4 mb-5">
+          <div className="grid grid-cols-1 gap-3 mb-8">
             {STEPS.map((step, i) => (
-              <div key={i} className="flex gap-3">
-                <div className="flex flex-col items-center">
-                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs font-bold text-primary">{i + 1}</span>
-                  </div>
-                  {i < STEPS.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
+              <div key={i} className="group relative flex items-start gap-4 p-4 rounded-2xl hover:bg-bg-secondary/50 transition-colors border border-transparent hover:border-border/60">
+                <div className={clsx("w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm", step.bgColor, step.color)}>
+                  <step.icon className="w-5 h-5" />
                 </div>
-                <div className="flex-1 pb-1">
-                  <p className="text-sm font-semibold text-text-main">{step.title}</p>
-                  <p className="text-xs text-text-muted mt-0.5 leading-relaxed">{step.desc}</p>
-                  {step.link && (
-                    <a
-                      href={step.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      打开小红书
-                    </a>
-                  )}
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[14px] font-bold text-text-main">{step.title}</span>
+                    {step.link && (
+                      <a 
+                        href={step.link} 
+                        target="_blank" 
+                        className="text-[11px] font-bold text-platform flex items-center gap-1 hover:underline"
+                      >
+                        立即前往 <ArrowRight className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-text-muted leading-relaxed">{step.desc}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Tips Box */}
-          <div className="mb-4 bg-orange-50 border border-orange-200 rounded-xl p-3 flex gap-2.5">
-            <AlertCircle className="w-4 h-4 text-orange-500 flex-shrink-0 mt-0.5" />
-            <p className="text-[11px] text-orange-800 leading-normal">
-              <b>为什么点击没反应？</b> 之前的指令无法复制敏感登录态（HttpOnly）。
-              请严格按照第 2 步<b>从「标头(Headers)」中找到「Cookie」并「复制值」</b>。
-            </p>
+          <div className="relative group">
+            <div className="absolute inset-0 bg-platform/5 rounded-2xl -m-0.5 group-focus-within:bg-platform/10 transition-colors pointer-events-none" />
+            <textarea
+              autoFocus
+              value={cookieInput}
+              onChange={(e) => { setCookieInput(e.target.value); if (status === 'error') setStatus('idle') }}
+              placeholder="请在此粘贴从 Network 面板获取的完整 Cookie 值..."
+              className="relative w-full h-[100px] bg-white border-2 border-border/80 rounded-2xl p-4 text-[12px] font-mono leading-relaxed focus:outline-none focus:border-platform/40 transition-all placeholder:text-text-muted/40 shadow-inner"
+              disabled={status === 'submitting' || status === 'syncing' || status === 'success'}
+            />
           </div>
 
-          {/* Cookie Input */}
-          <textarea
-            value={cookieInput}
-            onChange={(e) => { setCookieInput(e.target.value); if (status === 'error') setStatus('idle') }}
-            placeholder="粘贴从 Network 面板复制的完整 Cookie 字符串..."
-            className="w-full h-[80px] px-3 py-2.5 border border-border rounded-xl text-xs font-mono resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all bg-[#FAFAFA] placeholder:text-text-muted/50"
-            disabled={status === 'submitting' || status === 'success'}
-          />
-
-          {/* Error Message */}
-          {status === 'error' && errorMsg && (
-            <div className="flex items-center gap-1.5 mt-2 text-red-500">
-              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="text-xs">{errorMsg}</span>
+          {status === 'error' && (
+            <div className="mt-4 p-3 rounded-xl bg-red-50 border border-red-100 flex items-start gap-2.5 animate-in shake-1">
+              <AlertCircle className="w-4 h-4 text-red-500 mt-0.5" />
+              <div className="text-[12px] text-red-600 font-medium">{errorMsg}</div>
             </div>
           )}
 
-          {/* Submit Button */}
-          <button
-            onClick={handleSubmit}
-            disabled={status === 'submitting' || status === 'success' || !cookieInput.trim()}
-            className={`mt-4 w-full py-2.5 rounded-xl text-sm font-semibold transition-all duration-200
-              ${status === 'success'
-                ? 'bg-green-500 text-white'
-                : status === 'submitting'
-                  ? 'bg-primary/70 text-white cursor-wait'
-                  : cookieInput.trim()
-                    ? 'bg-primary text-white hover:bg-primary/90 active:scale-[0.98]'
-                    : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              }`}
-          >
-            {status === 'success' ? (
-              <span className="flex items-center justify-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                导入成功
-              </span>
-            ) : status === 'submitting' ? (
-              '正在导入...'
-            ) : (
-              '确认导入并同步'
-            )}
-          </button>
+          <div className="mt-8">
+            <button
+              onClick={handleSubmit}
+              disabled={status !== 'idle' && status !== 'error' || !cookieInput.trim()}
+              className={clsx(
+                "w-full h-12 rounded-2xl flex items-center justify-center gap-2 text-[15px] font-bold transition-all duration-300 shadow-lg active:scale-[0.98]",
+                status === 'success' ? "bg-green-500 text-white shadow-green-200" :
+                status === 'submitting' || status === 'syncing' ? "bg-bg-secondary text-text-muted cursor-wait" :
+                cookieInput.trim() ? "bg-platform text-white shadow-platform/20 hover:shadow-platform/40 hover:-translate-y-0.5" : "bg-bg-secondary text-text-muted cursor-not-allowed shadow-none"
+              )}
+            >
+              {(status === 'submitting' || status === 'syncing') && <Loader2 className="w-4 h-4 animate-spin" />}
+              {status === 'idle' && '确认导入并同步账号'}
+              {status === 'submitting' && '正在校验令牌安全属性...'}
+              {status === 'syncing' && '正在拉取云端画像...'}
+              {status === 'error' && '重试导入'}
+              {status === 'success' && (
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5" />
+                  信道连接成功
+                </div>
+              )}
+            </button>
+          </div>
+          
+          <p className="mt-4 text-center text-[11px] text-text-muted opacity-60">
+            连接成功后，Poster AI 的所有分发能力将对该账号开放。
+          </p>
         </div>
       </div>
     </div>
   )
 }
+

@@ -30,13 +30,13 @@ export function VideoToNotesView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[270px] xl:w-full shrink-0">
+      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[270px] xl:w-full shrink-0">
         
         {/* Upload Section */}
         <div>
           <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">上传视频</span>
           <div 
-            className="border-2 border-dashed border-border rounded-xl py-[35px] px-5 text-center cursor-pointer transition-all duration-200 bg-secondary hover:border-primary hover:bg-primary-light"
+            className="border-2 border-dashed border-border rounded-xl py-[35px] px-5 text-center cursor-pointer transition-all duration-200 bg-secondary hover:border-platform hover:bg-platform-light"
             onClick={handleUpload}
           >
             <div className="text-[32px] mb-2.5">🎬</div>
@@ -54,9 +54,9 @@ export function VideoToNotesView() {
         {(state === 'uploaded' || state === 'converting' || state === 'done') && (
           <div className="animate-in fade-in slide-in-from-top-4 duration-300">
             <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">已上传视频</span>
-            <div className="flex gap-3 p-3 border border-border rounded-[10px] bg-white items-center">
+            <div className="flex gap-3 p-3 border border-border rounded-[10px] bg-white/50 backdrop-blur-xl/60 backdrop-blur-md items-center">
               <div className="w-[80px] h-[50px] bg-black rounded-[6px] relative flex items-center justify-center overflow-hidden shrink-0">
-                <div className="w-5 h-5 bg-white/90 rounded-full flex items-center justify-center text-[10px] text-black pl-[2px]">▶</div>
+                <div className="w-5 h-5 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 rounded-full flex items-center justify-center text-[10px] text-black pl-[2px]">▶</div>
                 <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] py-[1px] px-1 rounded-[3px]">03:42</div>
               </div>
               <div className="flex-1 min-w-0">
@@ -115,7 +115,7 @@ export function VideoToNotesView() {
                 { time: '03:10', text: '好了今天的分享就到这里，喜欢的话记得点赞收藏哦！' },
               ].map((line, i) => (
                 <div key={i} className="flex gap-2.5 mb-1.5">
-                  <span className="text-primary font-mono text-[11.5px] shrink-0 mt-[1px]">{line.time}</span>
+                  <span className="text-platform font-mono text-[11.5px] shrink-0 mt-[1px]">{line.time}</span>
                   <span className="flex-1">{line.text}</span>
                 </div>
               ))}
@@ -125,9 +125,9 @@ export function VideoToNotesView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state === 'done' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">视频转笔记</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -151,24 +151,24 @@ export function VideoToNotesView() {
               icon="🎬" 
               title="上传视频开始转换" 
               subTitle="自动识别语音 → 提炼笔记结构输出完整图文内容"
-              className="bg-white rounded-[10px] border border-border" 
+              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
             />
           ) : state === 'converting' ? (
-            <LoadingState text="AI 正在听写视频并提炼核心笔记要素..." className="bg-white rounded-[10px] border border-border" />
+            <LoadingState text="AI 正在听写视频并提炼核心笔记要素..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
           ) : (
             <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full">
               {/* Stats */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-white border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
-                  <div className="text-[22px] font-bold text-primary mb-0.5">A+</div>
+                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                  <div className="text-[22px] font-bold text-platform mb-0.5">A+</div>
                   <div className="text-[10.5px] text-text-muted">信息密度评分</div>
                 </div>
-                <div className="bg-white border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
-                  <div className="text-[22px] font-bold text-primary mb-0.5">245</div>
+                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                  <div className="text-[22px] font-bold text-platform mb-0.5">245</div>
                   <div className="text-[10.5px] text-text-muted">提炼字数</div>
                 </div>
-                <div className="bg-white border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
-                  <div className="text-[22px] font-bold text-primary mb-0.5">4</div>
+                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                  <div className="text-[22px] font-bold text-platform mb-0.5">4</div>
                   <div className="text-[10.5px] text-text-muted">核心步骤数</div>
                 </div>
               </div>

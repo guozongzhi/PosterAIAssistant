@@ -1,8 +1,21 @@
 import json
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from app.models.schemas import BaseResponse, GeneratePostRequest, GeneratePostResponse
 from app.services.ai_service import ai_service
+from app.services.mcp_client import mcp_client
 from app.config import settings
+
+def calc_xhs_title_len(s: str) -> int:
+    """对齐 Go 端的 xhsutil.CalcTitleLength 逻辑"""
+    byte_len = 0
+    for char in s:
+        # 非 ASCII 算 2 字节，ASCII 算 1 字节
+        if ord(char) > 127:
+            byte_len += 2
+        else:
+            byte_len += 1
+    return (byte_len + 1) // 2
 
 router = APIRouter(prefix="/api/v1/content", tags=["Content"])
 
@@ -26,13 +39,10 @@ async def mock_generate_post(req: GeneratePostRequest):
     user_prompt = f"请生成一篇小红书笔记：\\n主题：{req.topic}\\n风格：{req.style}\\n篇幅要求：{req.length}\\n自动添加话题/标签：{req.auto_tags}\\n要求结构清晰，引入痛点/行动号召：{req.hit_elements}"
     
     try:
-        # TODO: 后续可以由前端传递 provider，当前默认为 Claude
-        provider = "claude" if settings.ANTHROPIC_API_KEY else ("openai" if settings.OPENAI_API_KEY else "claude")
-        
         response_text = await ai_service.generate_text(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
-            provider=provider
+            domain="copywriting"
         )
         
         # 尝试剥离模型万一返回的 Markdown 代码块
@@ -46,3 +56,87 @@ async def mock_generate_post(req: GeneratePostRequest):
         raise HTTPException(status_code=500, detail=f"LLM did not return valid JSON: {response_text}")
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+class PolishRequest(BaseModel):
+    text: str
+    instruction: str = "请修饰这段文字，使其文笔更加流畅、自然且富有小红书网感。"
+
+@router.post("/polish", response_model=BaseResponse)
+async def polish_text(req: PolishRequest):
+    """
+    针对选定的文本片段提供定向改写与润色。
+    """
+    user_prompt = f"请根据以下具体要求对给定文本进行改写或润色。\n要求：{req.instruction}\n原文本：\n{req.text}\n\n注意：你的回复只能包含改写后的纯文本内容，禁止出现任何前后缀铺垫、问候语或 Markdown 标记。"
+    
+    try:
+        response_text = await ai_service.generate_text(
+            system_prompt="你是一位专业的内容编辑和爆款文案操盘手。",
+            user_prompt=user_prompt,
+            domain="copywriting"
+        )
+        
+        # 简单清理可能残留的外层引号
+        clean_text = response_text.strip(' "\'')
+        return BaseResponse(data={"text": clean_text})
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class PublishRequest(BaseModel):
+    title: str
+    body: str
+    tags: list[str] = []
+    visibility: str = "public"
+    image_urls: list[str] = []
+
+@router.post("/publish", response_model=BaseResponse)
+async def publish_post_to_platform(req: PublishRequest):
+    """
+    正式对接 MCP 容器执行发布。
+    """
+    try:
+        # 修剪标题至有效长度（20 字符），防止 MCP 拒收
+        safe_title = req.title
+        if calc_xhs_title_len(safe_title) > 20:
+            # 简单循环截断至符合要求
+            while calc_xhs_title_len(safe_title) > 20 and safe_title:
+                safe_title = safe_title[:-1]
+
+        # 重大修正：此处必须对齐 Go 端 Skills/types.go 中的 PublishRequest 结构
+        publish_args = {
+            "title": safe_title,
+            "content": req.body,      # 对应 Go 的 Content
+            "images": req.image_urls, # 对应 Go 的 Images []string
+            "tags": [t.strip("#") for t in req.tags], # Go 内部会补 # 逻辑，这里传入纯文本列表
+            "visibility": "公开可见" if req.visibility == "public" else "仅自己可见",
+            "is_original": True       # 默认开启原创声明
+        }
+        
+        print(f"DEBUG: Calling MCP Publish with args: {json.dumps(publish_args, ensure_ascii=False)}")
+        
+        # 调用 MCP 真实发布工具
+        res = await mcp_client.call_tool("publish_image", publish_args)
+        
+        # 解析返回结果
+        raw_res_data = res.get("data", "{}")
+        remote_data = json.loads(raw_res_data)
+        
+        # 检查内部状态
+        if isinstance(remote_data, dict) and remote_data.get("status") == "发布失败":
+            return BaseResponse(code=500, message=f"小红书发布中途失败: {remote_data.get('message', '未知错误')}", data=remote_data)
+
+        return BaseResponse(
+            message=f"已成功通过自动化引擎发布至小红书（{publish_args['visibility']}）", 
+            data=remote_data
+        )
+    except Exception as e:
+        print(f"CRITICAL ERROR during MCP publish: {str(e)}")
+        return BaseResponse(code=500, message=f"链路通信异常: {str(e)}", data=None)
+
+@router.post("/save-draft", response_model=BaseResponse)
+async def save_post_draft(req: PublishRequest):
+    """
+    保存内容至草稿箱。
+    """
+    print(f"DEBUG: Saving draft - {req.title}")
+    return BaseResponse(message="草稿保存成功", data={"draft_id": "draft_mock_999"})

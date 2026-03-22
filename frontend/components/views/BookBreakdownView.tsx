@@ -38,7 +38,7 @@ export function BookBreakdownView() {
   return (
     <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
       {/* Left Panel */}
-      <div className="bg-white border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] w-[270px] xl:w-full shrink-0">
+      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] w-[270px] xl:w-full shrink-0">
         
         {/* Search Section */}
         <div>
@@ -60,7 +60,7 @@ export function BookBreakdownView() {
             {['原则', '认知觉醒', '被讨厌的勇气'].map((hot, idx) => (
               <React.Fragment key={hot}>
                 <span 
-                  className="text-[10.5px] text-primary cursor-pointer hover:underline"
+                  className="text-[10.5px] text-platform cursor-pointer hover:underline"
                   onClick={() => { setQuery(hot); setState('searched') }}
                 >
                   {hot}
@@ -106,14 +106,14 @@ export function BookBreakdownView() {
                 <div 
                   key={ch.num} 
                   onClick={() => setActiveChapter(ch.num)}
-                  className={`flex justify-between items-center py-2 px-3 border rounded-lg cursor-pointer transition-all duration-150 bg-white hover:border-[#FFD6DC]
-                    ${activeChapter === ch.num ? 'border-primary bg-primary-light' : 'border-border'}`}
+                  className={`flex justify-between items-center py-2 px-3 border rounded-lg cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
+                    ${activeChapter === ch.num ? 'border-platform bg-platform-light' : 'border-border'}`}
                 >
                   <div>
-                    <div className="text-[10px] text-primary font-semibold mb-[2px]">{ch.num}</div>
+                    <div className="text-[10px] text-platform font-semibold mb-[2px]">{ch.num}</div>
                     <div className="text-[12px] font-medium text-text-main">{ch.title}</div>
                   </div>
-                  <span className={`text-[14px] ${activeChapter === ch.num ? 'text-primary' : 'text-text-muted'}`}>
+                  <span className={`text-[14px] ${activeChapter === ch.num ? 'text-platform' : 'text-text-muted'}`}>
                     ›
                   </span>
                 </div>
@@ -141,9 +141,9 @@ export function BookBreakdownView() {
       </div>
 
       {/* Right Panel */}
-      <div className="bg-background flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
         {state === 'done' && (
-          <div className="bg-white border-b border-border px-6 py-3 flex items-center justify-between shrink-0 animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">书籍拆解</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -168,10 +168,10 @@ export function BookBreakdownView() {
               icon="📖" 
               title="搜索一本书开始拆解" 
               subTitle="精华提炼 · 金句摘录 一键生成小红书笔记"
-              className="bg-white rounded-[10px] border border-border" 
+              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
             />
           ) : state === 'generating' ? (
-            <LoadingState text="AI 正在深度拆书，提取核心原理与金句..." className="bg-white rounded-[10px] border border-border" />
+            <LoadingState text="AI 正在深度拆书，提取核心原理与金句..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
           ) : (
             <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full">
 

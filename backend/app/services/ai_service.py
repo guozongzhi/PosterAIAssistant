@@ -72,9 +72,11 @@ class AIService:
         try:
             if config.provider == "anthropic":
                 result = await self._call_anthropic(config, system_prompt, user_prompt, final_temperature, final_max_tokens)
-            elif config.provider == "openai":
+            elif config.provider == "openai" and not config.api_endpoint:
+                # 纯粹的官方 OpenAI (不带代理地址)
                 result = await self._call_openai(config, system_prompt, user_prompt, final_temperature, final_max_tokens)
-            elif config.provider == "custom":
+            elif config.provider in ("openai", "custom", "volcengine", "alibaba", "moonshot", "deepseek", "zhipu", "minimax", "tencent", "baichuan", "google", "baidu"):
+                # 以上所有生态只要提供了 endpoint 和 proxy，一律按 OpenAI Compatible 处理
                 result = await self._call_openai_compatible(config, system_prompt, user_prompt, final_temperature, final_max_tokens)
             else:
                 raise ValueError(f"不支持的 provider: {config.provider}，请检查 {domain} 领域的环境变量配置")
