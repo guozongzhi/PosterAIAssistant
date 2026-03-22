@@ -107,6 +107,7 @@ interface AppState {
   setModelConfig: (category: ModelCategory, config: ModelConfig) => void
   loadModelConfigsFromBackend: () => Promise<void>
   updateActiveCategories: (categories: string[]) => void
+  checkAccountStatus: () => Promise<void>
 }
 
 const DEFAULT_MODELS: Record<ModelCategory, ModelConfig> = {
@@ -191,6 +192,31 @@ export const useAppStore = create<AppState>()(
         }
       },
       updateActiveCategories: (categories) => set({ activeCategories: categories }),
+      
+      /**
+       * 检查并同步当前平台的用户登录状态
+       */
+      checkAccountStatus: async () => {
+        const { currentPlatform, updateAccount } = get()
+        try {
+          const { MCPService } = await import('@/services/api')
+          const res: any = await MCPService.getMyProfile()
+          if (res.code === 200 && res.data) {
+            updateAccount(currentPlatform, {
+              nickname: res.data.nickname || res.data.user_id,
+              avatar: res.data.avatar,
+              isConnected: true,
+              details: res.data
+            })
+          } else {
+            // 如果后端返回非 200 或无数据，说明连接失效
+            updateAccount(currentPlatform, { isConnected: false })
+          }
+        } catch (err) {
+          console.warn('检查用户状态失败:', err)
+          updateAccount(currentPlatform, { isConnected: false })
+        }
+      },
     }),
     {
       name: 'poster-ai-storage',

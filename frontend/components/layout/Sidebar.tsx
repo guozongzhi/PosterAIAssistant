@@ -47,7 +47,7 @@ export function Sidebar() {
   const isConnected = xhsAccount?.isConnected
 
   return (
-    <aside className="w-[72px] lg:w-[220px] shrink-0 h-full bg-sidebar flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden transition-all duration-300">
+    <aside className="w-[72px] lg:w-[210px] shrink-0 h-full bg-sidebar flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden transition-all duration-300">
       
       {/* 顶部环境光晕效果 */}
       <div className="absolute top-[-100px] left-[-50px] w-[200px] h-[200px] bg-sidebar-glow rounded-full blur-[60px] pointer-events-none transition-all duration-700" />
@@ -183,7 +183,7 @@ export function Sidebar() {
               }
             }}
             className={clsx(
-              "mt-2 flex items-center justify-between p-3 rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
+              "mt-2 flex items-center justify-between px-3 py-2.5 rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
               isConnected 
                 ? "bg-sidebar-bg-hover/50 hover:bg-sidebar-bg-active" 
                 : "bg-platform/5 hover:bg-platform/10 border-platform/20"
@@ -234,7 +234,7 @@ function NavItem({ active, icon, label, onClick }: { active: boolean, icon: Reac
     <div 
       onClick={onClick}
       className={clsx(
-        "relative flex items-center gap-3 px-3 py-2.5 rounded-[10px] cursor-pointer transition-all duration-300 group overflow-hidden",
+        "relative flex items-center gap-4 px-3.5 py-2.5 rounded-[12px] cursor-pointer transition-all duration-300 group overflow-hidden",
         active ? "bg-sidebar-bg-active" : "hover:bg-sidebar-bg-hover"
       )}
     >
@@ -251,8 +251,8 @@ function NavItem({ active, icon, label, onClick }: { active: boolean, icon: Reac
       </div>
       
       <span className={clsx(
-        "relative z-10 text-[13px] hidden lg:block transition-all duration-300",
-        active ? "font-bold text-sidebar-text-active" : "font-medium text-sidebar-text group-hover:text-sidebar-text-active"
+        "relative z-10 text-[14px] hidden lg:block transition-all duration-300",
+        active ? "font-bold text-sidebar-text-active" : "font-semibold text-sidebar-text group-hover:text-sidebar-text-active shadow-sm"
       )}>
         {label}
       </span>

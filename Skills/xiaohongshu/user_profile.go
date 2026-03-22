@@ -125,11 +125,12 @@ func (u *UserProfileAction) GetMyProfileViaSidebar(ctx context.Context) (*UserPr
 		return nil, fmt.Errorf("failed to navigate to explore page: %w", err)
 	}
 
-	// 1. 优先尝试从 window.__INITIAL_STATE__.user.self 提取 (这是网页版最直接的自建账号信息来源)
-	_ = page.WaitStable(time.Second)
+	// 1. 优先尝试从 window.__INITIAL_STATE__.user.self 提取
+	// 缩短等待时间，避免因背景活动（如视频）导致 WaitStable 永久挂起
+	_ = page.WaitStable(300 * time.Millisecond)
 	{
 		selfResult, err := page.Eval(`() => {
-			if (window.__INITIAL_STATE__ && window.__INITIAL_STATE__.user && window.__INITIAL_STATE__.user.self) {
+			if (window.__INITIAL_STATE__ && window.__INITIAL_STATE__.user && window.__INITIAL_STATE__.user.self && window.__INITIAL_STATE__.user.self.value) {
 				const self = window.__INITIAL_STATE__.user.self;
 				const data = self.value !== undefined ? self.value : self._value;
 				if (data) return JSON.stringify(data);
@@ -156,7 +157,13 @@ func (u *UserProfileAction) GetMyProfileViaSidebar(ctx context.Context) (*UserPr
 		}
 	}
 
-	// 2. 如果首页提取失败，回退到原始点击侧边栏逻辑
+	// 1.5 检查是否处于登录状态（如果页面包含登录弹窗或在登录页，则直接返回错误而非继续探测）
+	isLogin, _, _ := page.Has("div.login-container, .login-box, .login-modal")
+	if isLogin {
+		return nil, fmt.Errorf("未登录或登录已过期")
+	}
+
+	// 2. 如果首页提取失败且确认已登录，回退到原始点击侧边栏逻辑
 	if err := navigate.ToProfilePage(ctx); err != nil {
 		return nil, fmt.Errorf("failed to navigate to profile page via sidebar: %w", err)
 	}
