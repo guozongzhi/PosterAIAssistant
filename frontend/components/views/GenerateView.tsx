@@ -56,6 +56,45 @@ export function GenerateView() {
   const [visibility, setVisibility] = useState<'public' | 'private'>('public')
   const [isSavingDraft, setIsSavingDraft] = useState(false)
 
+  // 生成/发布过程中的实时计时器与阶段提示
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [stageIndex, setStageIndex] = useState(0)
+  
+  const GENERATE_STAGES = [
+    '🔍 正在分析全网热点趋势...',
+    '🧠 AI 正在深度思考内容策略...',
+    '✍️ 正在组织爆款文章结构...',
+    '🎨 正在注入创意表达与情绪共鸣...',
+    '✨ AI 正在润色终稿，即将完成...',
+  ]
+  const PUBLISH_STAGES = [
+    '🔗 正在建立与小红书的安全通道...',
+    '📤 正在上传内容至小红书创作中心...',
+    '🖼️ 正在同步配图资源...',
+    '✅ 正在等待平台确认发布结果...',
+  ]
+  
+  React.useEffect(() => {
+    if (!isGenerating && !isPublishing) {
+      setElapsedSeconds(0)
+      setStageIndex(0)
+      return
+    }
+    const timer = setInterval(() => {
+      setElapsedSeconds(prev => prev + 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [isGenerating, isPublishing])
+
+  React.useEffect(() => {
+    if (!isGenerating && !isPublishing) return
+    const stages = isGenerating ? GENERATE_STAGES : PUBLISH_STAGES
+    const interval = setInterval(() => {
+      setStageIndex(prev => (prev + 1) % stages.length)
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [isGenerating, isPublishing])
+
   const refreshImages = (customKeyword?: string) => {
     setIsGeneratingImages(true)
     const rawKeyword = customKeyword || imageSearchQuery || userPrompt || topic || 'lifestyle'
@@ -94,6 +133,28 @@ export function GenerateView() {
       setIsGeneratingImages(false)
     }, 800)
   }
+
+  // 草稿状态监听与自动恢复
+  React.useEffect(() => {
+    try {
+      const draftInfo = localStorage.getItem('poster_ai_draft')
+      if (draftInfo) {
+        const parsed = JSON.parse(draftInfo)
+        if (parsed && parsed.body) {
+          setResult(parsed)
+        }
+      }
+    } catch (e) {
+      console.error("加载本地自动化草稿失败", e)
+    }
+  }, [])
+
+  // 监听内容变化实时回存草稿
+  React.useEffect(() => {
+    if (result && result.body) {
+      localStorage.setItem('poster_ai_draft', JSON.stringify(result))
+    }
+  }, [result])
 
   // 1. 初始化时抓取实时热门主题
   React.useEffect(() => {
@@ -223,11 +284,13 @@ export function GenerateView() {
       })
       if (res.code === 200) {
         alert(res.message || "发布成功！可在手机端查看")
+        localStorage.removeItem('poster_ai_draft') // 发布成功后清空草稿
       } else {
-        alert(res.message || "发布失败")
+        alert(res.message || "小红书发布失败")
       }
-    } catch (e) {
-      alert("发布服务连接异常")
+    } catch (e: any) {
+      // 通过 e 解析并透传被封装还原报错信息
+      alert(e?.message || e?.response?.data?.message || "发布服务响应异常，请检查配置")
     } finally {
       setIsPublishing(false)
     }
@@ -405,9 +468,81 @@ export function GenerateView() {
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
         {isGenerating ? (
-          <LoadingState text="AI 正在深度思考并撰写爆款文案..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1" />
+          <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1 flex flex-col items-center justify-center gap-6 p-8">
+            {/* 脉冲动画圈 */}
+            <div className="relative w-20 h-20">
+              <div className="absolute inset-0 rounded-full border-4 border-platform/20 animate-ping" />
+              <div className="absolute inset-2 rounded-full border-4 border-platform/30 animate-pulse" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center shadow-lg shadow-platform/10">
+                  <span className="text-[24px] animate-bounce">✨</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 动态阶段文案（带淡入动画） */}
+            <div className="text-center">
+              <div key={stageIndex} className="text-[15px] font-bold text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
+                {GENERATE_STAGES[stageIndex % GENERATE_STAGES.length]}
+              </div>
+              <div className="text-[12px] text-text-muted mt-2 font-medium">
+                大模型正在全力运转中，通常需要 20-60 秒
+              </div>
+            </div>
+
+            {/* 实时计时器 */}
+            <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
+              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-[13px] font-mono font-bold text-text-main tabular-nums">
+                已等待 {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
+              </span>
+            </div>
+
+            {/* 进度条动画 */}
+            <div className="w-full max-w-xs h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-gradient-to-r from-platform/60 via-platform to-platform/60 rounded-full transition-all duration-1000 ease-linear"
+                style={{ 
+                  width: `${Math.min(95, (elapsedSeconds / 60) * 100)}%`,
+                  animation: 'shimmer 2s infinite linear'
+                }}
+              />
+            </div>
+            <style jsx>{`
+              @keyframes shimmer {
+                0% { background-position: -200% 0; }
+                100% { background-position: 200% 0; }
+              }
+            `}</style>
+          </div>
         ) : isPublishing ? (
-          <LoadingState text="正在通过自动化引擎发布至小红书，请稍候..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1" />
+          <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1 flex flex-col items-center justify-center gap-6 p-8">
+            {/* 发布动画 */}
+            <div className="relative w-20 h-20">
+              <div className="absolute inset-0 rounded-full border-4 border-orange-200 animate-spin" style={{ animationDuration: '3s', borderTopColor: 'transparent' }} />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-orange-100 to-orange-50 flex items-center justify-center shadow-lg">
+                  <Send size={20} className="text-platform animate-pulse" />
+                </div>
+              </div>
+            </div>
+            
+            <div className="text-center">
+              <div key={stageIndex} className="text-[15px] font-bold text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
+                {PUBLISH_STAGES[stageIndex % PUBLISH_STAGES.length]}
+              </div>
+              <div className="text-[12px] text-text-muted mt-2 font-medium">
+                自动化引擎正在与小红书交互，请耐心等待
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
+              <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
+              <span className="text-[13px] font-mono font-bold text-text-main tabular-nums">
+                已等待 {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
+              </span>
+            </div>
+          </div>
         ) : !result ? (
           <div className="flex-1 flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border overflow-hidden">
              <div className="p-6 pb-2">

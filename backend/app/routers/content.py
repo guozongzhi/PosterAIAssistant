@@ -95,12 +95,10 @@ async def publish_post_to_platform(req: PublishRequest):
     正式对接 MCP 容器执行发布。
     """
     try:
-        # 修剪标题至有效长度（20 字符），防止 MCP 拒收
-        safe_title = req.title
-        if calc_xhs_title_len(safe_title) > 20:
-            # 简单循环截断至符合要求
-            while calc_xhs_title_len(safe_title) > 20 and safe_title:
-                safe_title = safe_title[:-1]
+        # 强制将标题限制为最多 18 个字符，以适配小红书严格的 20 字限制，防止因全/半角或 Emoji 计算差异导致 MCP 服务拒收 500
+        safe_title = str(req.title)
+        if len(safe_title) > 18:
+            safe_title = safe_title[0:18]
 
         # 重大修正：此处必须对齐 Go 端 Skills/types.go 中的 PublishRequest 结构
         publish_args = {

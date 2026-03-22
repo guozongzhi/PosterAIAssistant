@@ -84,8 +84,9 @@ async def save_model_config(req: SaveModelRequest):
         try:
             with open(config_path, "r", encoding="utf-8") as f:
                 current_config = json.load(f)
+            logger.info("已成功读取现有配置，共 %d 项", len(current_config))
         except Exception as e:
-            logger.error("读取现有配置失败: %s", str(e))
+            logger.error("读取现有配置 (/app/user_config/models.json) 失败: %s", str(e))
 
     # 2. 准备更新项
     updates = {
@@ -100,8 +101,10 @@ async def save_model_config(req: SaveModelRequest):
     # 3. 合并并保存到 JSON
     current_config.update(updates)
     try:
+        logger.info("准备写入配置到: %s", config_path)
         with open(config_path, "w", encoding="utf-8") as f:
             json.dump(current_config, f, indent=2, ensure_ascii=False)
+        logger.info("物理文件写入成功")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"保存配置文件失败: {str(e)}")
 

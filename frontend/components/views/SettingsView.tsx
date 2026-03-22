@@ -100,7 +100,7 @@ function ModelSelectDropdown({
 }
 
 export function SettingsView() {
-  const { modelConfigs, setModelConfig } = useAppStore()
+  const { modelConfigs, setModelConfig, loadModelConfigsFromBackend } = useAppStore()
   // 记录当前展开了独立配置面板的类别组合
   const [expandedRow, setExpandedRow] = useState<ModelCategory | null>(null)
   // 记录当前打开的模型选择下拉单类组合，以解决级联和 z-index 层叠问题
@@ -122,6 +122,41 @@ export function SettingsView() {
   })
   
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    // 页面加载时主动拉取后端配置，并回填至前端表单与全局 Store
+    const initConfigs = async () => {
+      try {
+        const ConfigService = (await import('@/services/api')).ConfigService
+        const res: any = await ConfigService.getModelConfigs()
+        const data = res.data || res
+        
+        if (data) {
+          // 触发 store 全局模型名称同步
+          loadModelConfigsFromBackend()
+          
+          const newFieldValues: Record<string, string | number> = {}
+          const domains: ModelCategory[] = ['copywriting', 'podcast', 'video', 'image', 'llm']
+          
+          domains.forEach(domain => {
+            const cfg = data[domain]
+            if (cfg) {
+              if (cfg.model) newFieldValues[`${domain}_model`] = cfg.model
+              // 敏感信息 api_key 不返回明文，但如果是 has_endpoint 可以做占位回显，为保护安全留空让用户重新输入或保留修改逻辑
+              if (cfg.temperature !== undefined) newFieldValues[`${domain}_temperature`] = cfg.temperature
+              if (cfg.max_tokens !== undefined) newFieldValues[`${domain}_max_tokens`] = cfg.max_tokens
+            }
+          })
+          
+          setFieldValues(prev => ({ ...prev, ...newFieldValues }))
+        }
+      } catch (e) {
+        console.error("Failed to fetch initial model configs:", e)
+      }
+    }
+    
+    initConfigs()
+  }, [])
 
   const handleExport = () => {
     const dataStr = JSON.stringify(modelConfigs, null, 2)

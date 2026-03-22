@@ -25,7 +25,7 @@ class MCPServerClient:
             "list_feeds": {"method": "GET", "path": "/api/v1/feeds/list"},
             "get_feed_detail": {"method": "POST", "path": "/api/v1/feeds/detail"},
             "search_feeds": {"method": "POST", "path": "/api/v1/feeds/search"},
-            "publish_image": {"method": "POST", "path": "/api/v1/publish"},
+            "publish_content": {"method": "POST", "path": "/api/v1/publish"},
             "publish_video": {"method": "POST", "path": "/api/v1/publish_video"},
             "check_login_status": {"method": "GET", "path": "/api/v1/login/status"},
             "get_login_qrcode": {"method": "GET", "path": "/api/v1/login/qrcode"},
@@ -63,7 +63,17 @@ class MCPServerClient:
                 logger.error(f"Failed to connect to MCP REST API at {url}: {e}")
                 raise Exception(f"MCP API connection failed: {e}")
             except httpx.HTTPStatusError as e:
-                logger.error(f"MCP API Error response: {e.response.text}")
-                raise Exception(f"MCP API error: {e.response.status_code}")
+                error_msg = e.response.text
+                try:
+                    # 尝试解析 JSON 错误体
+                    err_json = e.response.json()
+                    if "error" in err_json:
+                        error_msg = err_json["error"]
+                    elif "message" in err_json:
+                        error_msg = err_json["message"]
+                except Exception:
+                    pass
+                logger.error(f"MCP API Error response [{e.response.status_code}]: {error_msg}")
+                raise Exception(f"MCP API error: {error_msg}")
 
 mcp_client = MCPServerClient()

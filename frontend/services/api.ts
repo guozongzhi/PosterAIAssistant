@@ -8,9 +8,10 @@ import type {
 } from '@/types/api'
 
 // 基于环境变量配置的后端通信基地址
+// 超时设为 120 秒，兼容大模型长文推理的慢响应场景（doubao 等模型生成可能需要 30-60 秒）
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
-  timeout: 30000,
+  timeout: 120000,
 })
 
 // 请求拦截器处理统一态
