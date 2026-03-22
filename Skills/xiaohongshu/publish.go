@@ -346,8 +346,43 @@ func submitPublish(page *rod.Page, title, content string, tags []string, schedul
 		return errors.Wrap(err, "点击发布按钮失败")
 	}
 
-	time.Sleep(3 * time.Second)
-	return nil
+	slog.Info("已点击发布按钮，等待发布结果确认...")
+
+	// 增加发布确认逻辑：等待页面跳转到管理页，或者出现成功提示
+	deadline := time.Now().Add(60 * time.Second)
+	for time.Now().Before(deadline) {
+		// 1. 检查 URL 跳转
+		url := page.MustInfo().URL
+		if strings.Contains(url, "/new/note-manager") || strings.Contains(url, "/publish/manage") {
+			slog.Info("检测到页面已跳转至管理后台，发布成功", "url", url)
+			return nil
+		}
+
+		// 2. 检查成功提示（Toast）
+		// 小红书常见的成功提示类名可能是 .content 或 .d-toast
+		hasToast, toastElem, _ := page.Has("div.d-toast")
+		if hasToast {
+			text, _ := toastElem.Text()
+			if strings.Contains(text, "成功") {
+				slog.Info("检测到发布成功提示", "toast", text)
+				return nil
+			}
+		}
+
+		// 3. 检查是否有红字报错（拦截虚假成功）
+		hasError, errorElem, _ := page.Has("div.d-input-error, div.length-error, .publish-error")
+		if hasError {
+			errText, _ := errorElem.Text()
+			if errText != "" {
+				logrus.Errorf("检测到发布界面报错: %s", errText)
+				return errors.Errorf("发布失败: %s", errText)
+			}
+		}
+
+		time.Sleep(1 * time.Second)
+	}
+
+	return errors.New("发布超时：点击发布后 60 秒内未检测到成功跳转或提示")
 }
 
 // waitAndClickTitleInput 在填写正文后等待 1 秒并回点标题输入框，增强后续交互稳定性

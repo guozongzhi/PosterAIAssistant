@@ -8,10 +8,10 @@ import type {
 } from '@/types/api'
 
 // 基于环境变量配置的后端通信基地址
-// 超时设为 120 秒，兼容大模型长文推理的慢响应场景（doubao 等模型生成可能需要 30-60 秒）
+// 超时设为 300 秒，兼容大模型长文推理及自动化发布（包含多图上传及发布后校验）的慢响应场景
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/v1',
-  timeout: 120000,
+  timeout: 300000,
 })
 
 // 请求拦截器处理统一态
@@ -44,6 +44,18 @@ export const ContentService = {
   /** 保存为草稿 */
   saveDraft(data: any): Promise<ApiResponse<any>> {
     return apiClient.post('/content/save-draft', data)
+  },
+  /** 获取默认系统提示词 */
+  getDefaultPrompt(): Promise<ApiResponse<{prompt: string}>> {
+    return apiClient.get('/content/default-prompt')
+  },
+  /** 上传本地图片 */
+  async uploadImage(file: File): Promise<ApiResponse<{url: string; filename: string}>> {
+    const formData = new FormData()
+    formData.append('file', file)
+    return apiClient.post('/content/upload-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   }
 }
 

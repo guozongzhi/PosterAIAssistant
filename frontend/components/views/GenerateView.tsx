@@ -9,7 +9,7 @@ import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAppStore } from '@/stores/appStore'
-import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send } from 'lucide-react'
+import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2 } from 'lucide-react'
 
 const TOPICS = [
   { text: '夏日防晒攻略', heat: '2340万 浏览 · ↑ 28%', hot: true },
@@ -47,31 +47,32 @@ export function GenerateView() {
   const [isPolishing, setIsPolishing] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // 图片推荐专属状态
+  // 图片推荐专属状态（带勾选能力）
   const [imageSearchQuery, setImageSearchQuery] = useState('')
-  const [recommendedImages, setRecommendedImages] = useState<{url: string}[]>([])
+  const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean}[]>([])
   const [isGeneratingImages, setIsGeneratingImages] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   
   // 新增：发布设置状态
   const [visibility, setVisibility] = useState<'public' | 'private'>('public')
   const [isSavingDraft, setIsSavingDraft] = useState(false)
+
+  // 新增：发布结果反馈卡片
+  const [publishResult, setPublishResult] = useState<{status: 'success'|'error'; message: string; link?: string} | null>(null)
+  
+  // 新增：系统提示词配置
+  const [systemPrompt, setSystemPrompt] = useState('')
+  const [showPromptEditor, setShowPromptEditor] = useState(false)
 
   // 生成/发布过程中的实时计时器与阶段提示
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [stageIndex, setStageIndex] = useState(0)
   
   const GENERATE_STAGES = [
-    '🔍 正在分析全网热点趋势...',
-    '🧠 AI 正在深度思考内容策略...',
-    '✍️ 正在组织爆款文章结构...',
-    '🎨 正在注入创意表达与情绪共鸣...',
-    '✨ AI 正在润色终稿，即将完成...',
+    '✨ AI 正在生成中，通常需要 20-60 秒...',
   ]
   const PUBLISH_STAGES = [
-    '🔗 正在建立与小红书的安全通道...',
-    '📤 正在上传内容至小红书创作中心...',
-    '🖼️ 正在同步配图资源...',
-    '✅ 正在等待平台确认发布结果...',
+    '🚀 正在通过自动化引擎发布至小红书...',
   ]
   
   React.useEffect(() => {
@@ -125,11 +126,14 @@ export function GenerateView() {
     setTimeout(() => {
       const timestamp = new Date().getTime()
       const newImages = Array.from({ length: 4 }).map((_, i) => ({
-        // 增加随机数波动和 lock 指纹强制刷新，确保 4 张完全不同
-        // 加入 Math.random 进一步破除某些 CDN 的同秒级缓存
-        url: `https://loremflickr.com/400/500/${cleanTag}?lock=${timestamp + (i * 123) + Math.floor(Math.random() * 1000)}`
+        url: `https://loremflickr.com/400/500/${cleanTag}?lock=${timestamp + (i * 123) + Math.floor(Math.random() * 1000)}`,
+        selected: true
       }))
-      setRecommendedImages(newImages)
+      setRecommendedImages(prev => {
+        // 保留用户已上传的本地图片
+        const localImages = prev.filter(img => img.isLocal)
+        return [...newImages, ...localImages]
+      })
       setIsGeneratingImages(false)
     }, 800)
   }
@@ -182,6 +186,39 @@ export function GenerateView() {
     fetchTopics()
   }, [])
 
+  // 加载默认提示词
+  React.useEffect(() => {
+    ContentService.getDefaultPrompt().then(res => {
+      if (res.code === 200 && res.data?.prompt) {
+        setSystemPrompt(res.data.prompt)
+      }
+    }).catch(() => {})
+  }, [])
+
+  // 图片勾选切换
+  const toggleImageSelect = (idx: number) => {
+    setRecommendedImages(prev => prev.map((img, i) => i === idx ? { ...img, selected: !img.selected } : img))
+  }
+
+  // 本地图片上传
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files) return
+    for (const file of Array.from(files)) {
+      try {
+        const res = await ContentService.uploadImage(file)
+        if (res.code === 200 && res.data?.url) {
+          const fullUrl = `${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'}${res.data.url}`
+          setRecommendedImages(prev => [...prev, { url: fullUrl, selected: true, isLocal: true }])
+        }
+      } catch (err) {
+        console.error('图片上传失败', err)
+      }
+    }
+    // 清空 input 以便再次选择同一文件
+    e.target.value = ''
+  }
+
   const handleGenerate = async () => {
     try {
       setIsGenerating(true)
@@ -195,7 +232,8 @@ export function GenerateView() {
         style,
         length,
         auto_tags: autoTags,
-        hit_elements: hitElements
+        hit_elements: hitElements,
+        system_prompt: systemPrompt || undefined
       }
       const res = await ContentService.generatePost(req)
       if (res.code === 200 && res.data) {
@@ -274,23 +312,36 @@ export function GenerateView() {
   const handlePublish = async () => {
     if (!result) return
     setIsPublishing(true)
+    setPublishResult(null)
     try {
+      const selectedImages = recommendedImages.filter(img => img.selected).map(img => img.url)
       const res = await ContentService.publishPost({
         title: result.title,
         body: result.body,
         tags: result.tags,
         visibility: visibility,
-        image_urls: recommendedImages.map(img => img.url) // 将推荐图一并带入
+        image_urls: selectedImages
       })
       if (res.code === 200) {
-        alert(res.message || "发布成功！可在手机端查看")
-        localStorage.removeItem('poster_ai_draft') // 发布成功后清空草稿
+        localStorage.removeItem('poster_ai_draft')
+        // 尝试从返回数据中提取链接
+        const link = res.data?.url || res.data?.link || (res.data?.title ? `https://creator.xiaohongshu.com/publish/manage` : undefined)
+        setPublishResult({ status: 'success', message: res.message || '发布成功！', link })
       } else {
-        alert(res.message || "小红书发布失败")
+        setPublishResult({ status: 'error', message: res.message || '小红书发布失败' })
       }
     } catch (e: any) {
-      // 通过 e 解析并透传被封装还原报错信息
-      alert(e?.message || e?.response?.data?.message || "发布服务响应异常，请检查配置")
+      console.error('Publish error:', e)
+      const isTimeout = e.message?.toLowerCase().includes('timeout') || e.code === 'ECONNABORTED'
+      if (isTimeout) {
+        setPublishResult({ 
+          status: 'error', 
+          message: '发布请求响应超时（超过 5 分钟），但小红书后台可能仍在异步处理中。建议您前往创作中心手动确认状态。',
+          link: 'https://creator.xiaohongshu.com/new/note-manager'
+        })
+      } else {
+        setPublishResult({ status: 'error', message: e?.message || e?.response?.data?.message || '发布服务响应异常，请检查配置' })
+      }
     } finally {
       setIsPublishing(false)
     }
@@ -415,6 +466,28 @@ export function GenerateView() {
                   </label>
                 </div>
               </div>
+
+              {/* 系统提示词编辑 */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-[10.5px] font-bold tracking-[0.05em] uppercase text-text-secondary">系统提示词</span>
+                  <button 
+                    onClick={() => setShowPromptEditor(!showPromptEditor)}
+                    className="text-[10px] text-platform font-semibold hover:underline"
+                  >
+                    {showPromptEditor ? '收起' : '展开编辑'}
+                  </button>
+                </div>
+                {showPromptEditor && (
+                  <textarea
+                    value={systemPrompt}
+                    onChange={(e) => setSystemPrompt(e.target.value)}
+                    rows={6}
+                    className="w-full text-[11px] leading-relaxed p-2.5 bg-white border border-border/60 rounded-lg focus:outline-none focus:border-platform focus:ring-1 focus:ring-platform/30 resize-y custom-scrollbar font-mono"
+                    placeholder="在此输入自定义的系统提示词..."
+                  />
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -534,6 +607,25 @@ export function GenerateView() {
               <div className="text-[12px] text-text-muted mt-2 font-medium">
                 自动化引擎正在与小红书交互，请耐心等待
               </div>
+              
+              {/* 长时间等待引导提示 */}
+              {elapsedSeconds > 30 && (
+                <div className="mt-6 p-4 bg-orange-50 border border-orange-100 rounded-2xl animate-in fade-in zoom-in-95 duration-500 max-w-[320px]">
+                  <div className="flex items-start gap-3">
+                    <div className="bg-orange-100 p-1.5 rounded-lg shrink-0">
+                      <ExternalLink size={14} className="text-orange-600" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-[12px] font-bold text-orange-800 mb-0.5">发布时间较长？</p>
+                      <p className="text-[11px] text-orange-700/80 leading-relaxed">
+                        由于包含多图上传及严谨校验，响应可能较慢。您可以先去 
+                        <a href="https://creator.xiaohongshu.com/new/note-manager" target="_blank" rel="noreferrer" className="mx-1 underline font-bold hover:text-orange-900 transition-colors">小红书创作后台</a> 
+                        看看是否已经成功发布。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
@@ -673,7 +765,12 @@ export function GenerateView() {
               ) : (
                 <div className="flex overflow-x-auto gap-3 pb-2 custom-scrollbar">
                   {recommendedImages.map((img, idx) => (
-                    <div key={idx} className="group shrink-0 relative w-[130px] rounded-xl overflow-hidden border border-border shadow-sm cursor-pointer bg-bg-hover hover:border-platform/50 hover:shadow-md transition-all">
+                    <div 
+                      key={idx} 
+                      className={`group shrink-0 relative w-[130px] rounded-xl overflow-hidden border-2 shadow-sm cursor-pointer bg-bg-hover transition-all
+                        ${img.selected ? 'border-platform shadow-platform/10' : 'border-border/40 opacity-50'}`}
+                      onClick={() => toggleImageSelect(idx)}
+                    >
                       <div className="aspect-[3/4]">
                         <img 
                           src={img.url} 
@@ -682,12 +779,36 @@ export function GenerateView() {
                           loading="lazy"
                         />
                       </div>
-                      <div className="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-1.5">
-                        <Button variant="action" className="w-full h-6 text-[10px] rounded-lg !bg-white/20 hover:!bg-white/40 !text-white border border-white/30 backdrop-blur-md">设为内文插图</Button>
-                        <Button variant="action" className="w-full h-6 text-[10px] rounded-lg !bg-platform hover:!bg-platform-hover !text-white border border-platform backdrop-blur-md">设为封面图</Button>
+                      <div className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center transition-all shadow-sm
+                        ${img.selected ? 'bg-platform text-white' : 'bg-white/80 text-gray-400 border border-gray-200'}`}>
+                        <Check size={14} />
                       </div>
+                      {img.isLocal && (
+                        <div className="absolute top-2 left-2 bg-blue-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">本地</div>
+                      )}
                     </div>
                   ))}
+                  <div 
+                    className="shrink-0 w-[130px] rounded-xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-platform/40 hover:bg-platform/5 transition-all aspect-[3/4]"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={20} className="text-text-muted" />
+                    <span className="text-[11px] text-text-muted font-medium">上传图片</span>
+                  </div>
+                  <input 
+                    ref={fileInputRef} 
+                    type="file" 
+                    accept="image/*" 
+                    multiple 
+                    className="hidden" 
+                    onChange={handleFileUpload}
+                  />
+                </div>
+              )}
+              {recommendedImages.length > 0 && (
+                <div className="text-[10.5px] text-text-muted mt-2 flex items-center gap-1">
+                  <Check size={12} className="text-platform" />
+                  已选 {recommendedImages.filter(i => i.selected).length}/{recommendedImages.length} 张图片
                 </div>
               )}
             </div>
@@ -724,6 +845,47 @@ export function GenerateView() {
         )}
         </div>
       </div>
+
+      {/* 发布结果确认叠加层 */}
+      {publishResult && (
+        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
+          <div className="bg-white rounded-[24px] shadow-2xl border border-border w-full max-w-[400px] overflow-hidden animate-in zoom-in-95 duration-300">
+            <div className={`h-2 ${publishResult.status === 'success' ? 'bg-green-500' : 'bg-platform'}`} />
+            <div className="p-8 flex flex-col items-center text-center">
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-6 ${publishResult.status === 'success' ? 'bg-green-50 text-green-500' : 'bg-red-50 text-platform'}`}>
+                {publishResult.status === 'success' ? <CheckCircle2 size={32} /> : <AlertCircle size={32} />}
+              </div>
+              
+              <h3 className="text-[20px] font-bold text-text-main mb-2">
+                {publishResult.status === 'success' ? '发布成功' : '发布遇到问题'}
+              </h3>
+              
+              <p className="text-[14px] text-text-secondary leading-relaxed mb-8">
+                {publishResult.message}
+              </p>
+
+              <div className="flex flex-col gap-3 w-full">
+                {publishResult.status === 'success' && publishResult.link && (
+                  <Button 
+                    variant="action" 
+                    className="w-full h-11 font-bold gap-2"
+                    onClick={() => window.open(publishResult.link, '_blank')}
+                  >
+                    <ExternalLink size={16} /> 前往小红书确认
+                  </Button>
+                )}
+                <Button 
+                  variant="ghost" 
+                  className="w-full h-11 font-bold bg-gray-50 border border-border/60 hover:bg-gray-100"
+                  onClick={() => setPublishResult(null)}
+                >
+                  确认并收起
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

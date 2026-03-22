@@ -1,10 +1,17 @@
 import json
-from fastapi import APIRouter, HTTPException
+import os
+import uuid
+import shutil
+from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from app.models.schemas import BaseResponse, GeneratePostRequest, GeneratePostResponse
 from app.services.ai_service import ai_service
 from app.services.mcp_client import mcp_client
 from app.config import settings
+
+UPLOAD_DIR = "/app/user_config/uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def calc_xhs_title_len(s: str) -> int:
     """对齐 Go 端的 xhsutil.CalcTitleLength 逻辑"""
@@ -31,6 +38,11 @@ SYSTEM_PROMPT = """你是一位小红书千万级爆款操盘手。你需要根�
 }
 """
 
+@router.get("/default-prompt")
+async def get_default_prompt():
+    """返回默认的系统提示词，供前端初始化编辑区。"""
+    return BaseResponse(data={"prompt": SYSTEM_PROMPT})
+
 @router.post("/generate-post", response_model=BaseResponse)
 async def mock_generate_post(req: GeneratePostRequest):
     """
@@ -38,9 +50,12 @@ async def mock_generate_post(req: GeneratePostRequest):
     """
     user_prompt = f"请生成一篇小红书笔记：\\n主题：{req.topic}\\n风格：{req.style}\\n篇幅要求：{req.length}\\n自动添加话题/标签：{req.auto_tags}\\n要求结构清晰，引入痛点/行动号召：{req.hit_elements}"
     
+    # 优先使用前端传来的自定义提示词，否则 fallback 到默认
+    active_prompt = req.system_prompt if req.system_prompt else SYSTEM_PROMPT
+    
     try:
         response_text = await ai_service.generate_text(
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=active_prompt,
             user_prompt=user_prompt,
             domain="copywriting"
         )
@@ -138,3 +153,31 @@ async def save_post_draft(req: PublishRequest):
     """
     print(f"DEBUG: Saving draft - {req.title}")
     return BaseResponse(message="草稿保存成功", data={"draft_id": "draft_mock_999"})
+
+@router.post("/upload-image", response_model=BaseResponse)
+async def upload_image(file: UploadFile = File(...)):
+    """
+    接收用户上传的本地图片，保存至 user_config/uploads/ 并返回可访问 URL。
+    """
+    allowed_ext = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in allowed_ext:
+        raise HTTPException(status_code=400, detail=f"不支持的图片格式: {ext}")
+    
+    unique_name = f"{uuid.uuid4().hex}{ext}"
+    save_path = os.path.join(UPLOAD_DIR, unique_name)
+    
+    with open(save_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    
+    # 返回可通过静态文件挂载访问的 URL
+    url = f"/api/v1/content/uploads/{unique_name}"
+    return BaseResponse(data={"url": url, "filename": unique_name})
+
+@router.get("/uploads/{filename}")
+async def serve_uploaded_image(filename: str):
+    """提供已上传图片的静态文件访问。"""
+    filepath = os.path.join(UPLOAD_DIR, filename)
+    if not os.path.exists(filepath):
+        raise HTTPException(status_code=404, detail="图片不存在")
+    return FileResponse(filepath)

@@ -41,6 +41,7 @@ export interface GeneratePostRequest {
   length: 'short' | 'medium' | 'long'
   auto_tags: boolean
   hit_elements: boolean
+  system_prompt?: string
 }
 
 export interface GeneratePostResponse {

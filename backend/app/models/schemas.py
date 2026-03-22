@@ -23,6 +23,7 @@ class GeneratePostRequest(BaseModel):
     length: str = "medium"
     auto_tags: bool = True
     hit_elements: bool = True
+    system_prompt: Optional[str] = None  # 用户自定义系统提示词（可选，留空则使用默认）
 
 class GeneratePostResponse(BaseModel):
     predict_score: int
