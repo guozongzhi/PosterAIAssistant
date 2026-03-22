@@ -10,7 +10,7 @@ from app.services.ai_service import ai_service
 from app.services.mcp_client import mcp_client
 from app.config import settings
 
-UPLOAD_DIR = "/app/user_config/uploads"
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "user_config", "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def calc_xhs_title_len(s: str) -> int:
