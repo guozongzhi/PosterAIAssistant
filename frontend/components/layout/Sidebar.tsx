@@ -164,18 +164,52 @@ export function Sidebar() {
           onClick={() => setCurrentView('settings')}
         />
         
-        {/* Account Info (Glassmorphism) */}
-        <div className="mt-2 flex items-center justify-between p-3 rounded-xl bg-sidebar-bg-hover/50 backdrop-blur-md border border-sidebar-border hover:bg-sidebar-bg-active transition-colors cursor-pointer group">
+        {/* Account Info (Dynamic) */}
+        <div 
+          onClick={() => {
+            if (!useAppStore.getState().accounts[currentPlatform]?.isConnected) {
+              setCurrentView('settings');
+            }
+          }}
+          className={clsx(
+            "mt-2 flex items-center justify-between p-3 rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
+            useAppStore.getState().accounts[currentPlatform]?.isConnected 
+              ? "bg-sidebar-bg-hover/50 hover:bg-sidebar-bg-active" 
+              : "bg-platform/5 hover:bg-platform/10 border-platform/20"
+          )}
+        >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5">
-              G
-            </div>
+            {useAppStore.getState().accounts[currentPlatform]?.avatar ? (
+              <img 
+                src={useAppStore.getState().accounts[currentPlatform]?.avatar} 
+                alt="Avatar" 
+                className="w-8 h-8 rounded-full object-cover ring-2 ring-black/5"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5">
+                {useAppStore.getState().accounts[currentPlatform]?.nickname?.charAt(0) || 'U'}
+              </div>
+            )}
             <div className="hidden lg:flex flex-col">
-               <span className="text-[13px] font-semibold text-sidebar-text-active">Guozongzhi</span>
-               <span className="text-[10px] text-sidebar-text-muted">Pro Plan</span>
+               <span className="text-[13px] font-semibold text-sidebar-text-active truncate max-w-[100px]">
+                 {useAppStore.getState().accounts[currentPlatform]?.nickname || '未连接账号'}
+               </span>
+               <span className="text-[10px] text-sidebar-text-muted">
+                 {useAppStore.getState().accounts[currentPlatform]?.isConnected ? '已建立信道' : '点击前往配置'}
+               </span>
             </div>
           </div>
-          <LogOut size={16} className="text-sidebar-text-muted hidden lg:block group-hover:text-sidebar-text-active transition-colors" />
+          {useAppStore.getState().accounts[currentPlatform]?.isConnected && (
+            <div 
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentView('settings');
+              }}
+              className="p-1 hover:bg-black/5 rounded-md transition-colors"
+            >
+              <LogOut size={16} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
+            </div>
+          )}
         </div>
       </div>
       

@@ -216,10 +216,16 @@ export function SettingsView() {
   const handleLogout = async () => {
     if (!confirm('确定要退出当前小红书账号并清除浏览器缓存吗？')) return
     try {
-      await MCPService.logout()
+      // 这里的退出是异步的，不阻塞前端状态清理
+      MCPService.logout().catch(err => console.error('Logout API Error:', err))
+      
+      // 核心：强制清理前端账户状态，确保 UI 立即归零
       updateAccount('xiaohongshu', null)
+      
+      // 可选：如果需要彻底重置，可以考虑 reload
+      // window.location.reload()
     } catch (e) {
-      alert('退出失败，请重试')
+      console.error('Logout error:', e)
     }
   }
 
@@ -504,13 +510,17 @@ export function SettingsView() {
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-bold text-text-main">
-                      {xhsAccount?.isConnected ? xhsAccount.nickname : '小红书助手 (未连接信道)'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-platform/10 text-platform text-[10px] font-bold uppercase tracking-wider">XHS-MCP v2.0</span>
-                  </div>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[14px] font-bold text-text-main">
+                        {xhsAccount?.isConnected ? xhsAccount.nickname : '小红书助手 (未建立连接)'}
+                      </span>
+                      {xhsAccount?.isConnected && (
+                        <span className="px-2 py-0.5 rounded-full bg-platform/10 text-platform text-[10px] font-bold uppercase tracking-wider">
+                          已认证信道
+                        </span>
+                      )}
+                    </div>
                   <p className="text-[12px] text-text-muted">
                     {xhsAccount?.isConnected 
                       ? (xhsAccount.isSyncing ? '正在拉取最新交互数据...' : `账号 ID: ${xhsAccount.id || '未知'} · 通信信道解析正常`)
