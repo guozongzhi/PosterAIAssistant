@@ -115,7 +115,7 @@ async def publish_post_to_platform(req: PublishRequest):
         print(f"DEBUG: Calling MCP Publish with args: {json.dumps(publish_args, ensure_ascii=False)}")
         
         # 调用 MCP 真实发布工具
-        res = await mcp_client.call_tool("publish_image", publish_args)
+        res = await mcp_client.call_tool("publish_content", publish_args)
         
         # 解析返回结果
         raw_res_data = res.get("data", "{}")

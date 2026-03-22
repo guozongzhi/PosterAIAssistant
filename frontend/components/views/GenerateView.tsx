@@ -33,7 +33,8 @@ export function GenerateView() {
   const [hitElements, setHitElements] = useState(true)
   const [showSettings, setShowSettings] = useState(false)
   
-  const [isLoading, setIsLoading] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [isPublishing, setIsPublishing] = useState(false)
   const [result, setResult] = useState<GeneratePostResponse | null>(null)
   const [dynamicTopics, setDynamicTopics] = useState<any[]>([])
   
@@ -122,7 +123,7 @@ export function GenerateView() {
 
   const handleGenerate = async () => {
     try {
-      setIsLoading(true)
+      setIsGenerating(true)
       // 如果用户有自己的输入，则拼接到 topic 中交给后端和 AI 共同参考
       const finalTopic = userPrompt.trim() 
         ? `参考主题设为【${topic}】，附加专属诉求素材：${userPrompt}`
@@ -146,7 +147,7 @@ export function GenerateView() {
       console.error('Failed to generate post', err)
       alert('服务请求失败')
     } finally {
-      setIsLoading(false)
+      setIsGenerating(false)
     }
   }
 
@@ -211,7 +212,7 @@ export function GenerateView() {
 
   const handlePublish = async () => {
     if (!result) return
-    setIsLoading(true)
+    setIsPublishing(true)
     try {
       const res = await ContentService.publishPost({
         title: result.title,
@@ -228,7 +229,7 @@ export function GenerateView() {
     } catch (e) {
       alert("发布服务连接异常")
     } finally {
-      setIsLoading(false)
+      setIsPublishing(false)
     }
   }
 
@@ -285,7 +286,7 @@ export function GenerateView() {
         </div>
 
         <div className="mt-auto pt-3 border-t border-border/50 shrink-0">
-          <Button variant="action" onClick={handleGenerate} isLoading={isLoading}>
+          <Button variant="action" onClick={handleGenerate} isLoading={isGenerating}>
             ✨ 一键生成爆款笔记
           </Button>
         </div>
@@ -356,9 +357,9 @@ export function GenerateView() {
         )}
       </div>
 
-      {/* Right Panel */}
+       {/* Right Panel */}
       <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
-        {!isLoading && !!result && (
+        {(!isGenerating && !isPublishing) && !!result && (
           <div className="result-topbar animate-in fade-in duration-300 !py-2.5 !px-5 flex items-center justify-between bg-white/70 backdrop-blur-md border-b border-border shadow-sm">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
@@ -395,7 +396,7 @@ export function GenerateView() {
               <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-[12px] gap-1.5 hover:bg-gray-100" onClick={handleSaveDraft} isLoading={isSavingDraft}>
                 <Save size={14} /> 存草稿
               </Button>
-              <Button variant="action" size="sm" className="!h-8 !px-5 font-bold text-[12px] gap-1.5 shadow-platform/20" onClick={handlePublish}>
+              <Button variant="action" size="sm" className="!h-8 !px-5 font-bold text-[12px] gap-1.5 shadow-platform/20" onClick={handlePublish} isLoading={isPublishing}>
                 <Send size={14} className="group-hover:translate-x-0.5 transition-transform" /> 立即发布
               </Button>
             </div>
@@ -403,8 +404,10 @@ export function GenerateView() {
         )}
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
-        {isLoading ? (
+        {isGenerating ? (
           <LoadingState text="AI 正在深度思考并撰写爆款文案..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1" />
+        ) : isPublishing ? (
+          <LoadingState text="正在通过自动化引擎发布至小红书，请稍候..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1" />
         ) : !result ? (
           <div className="flex-1 flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border overflow-hidden">
              <div className="p-6 pb-2">
