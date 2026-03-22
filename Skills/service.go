@@ -143,10 +143,13 @@ func (s *XiaohongshuService) Logout(ctx context.Context) error {
 	s.loginMu.Unlock()
 
 	// 2. 清除浏览器内存中的 Cookie
-	// 通过一个临时页面获取 Browser 实例并清除所有 Cookie
-	tmpPage := s.browser.NewPage()
-	_ = tmpPage.Browser().SetCookies(nil)
-	_ = tmpPage.Close()
+	s.loginMu.Lock()
+	if s.browser != nil {
+		tmpPage := s.browser.NewPage()
+		_ = tmpPage.Browser().SetCookies(nil)
+		_ = tmpPage.Close()
+	}
+	s.loginMu.Unlock()
 
 	// 3. 删除物理 Cookie 文件
 	return s.DeleteCookies(ctx)

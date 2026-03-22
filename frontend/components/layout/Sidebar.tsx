@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { 
   Home, FileText, Video, Image as ImageIcon, Headphones, FileCode2,
   Settings, User, Plus, Search, HelpCircle, ChevronRight, LogOut, Check,
@@ -32,16 +32,24 @@ const NAV_ITEMS: { id: string; label: string; icon: React.ReactNode; group: 'dis
 export function Sidebar() {
   const { currentView, setCurrentView, currentPlatform, setCurrentPlatform } = useAppStore()
   const [showPlatforms, setShowPlatforms] = useState(false)
+  const [mounted, setMounted] = useState(false)
   
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   // 按照 group 分组
   const discoverItems = NAV_ITEMS.filter(item => item.group === 'discover')
   const createItems = NAV_ITEMS.filter(item => item.group === 'create')
   const analyzeItems = NAV_ITEMS.filter(item => item.group === 'analyze')
 
+  const xhsAccount = mounted ? useAppStore.getState().accounts[currentPlatform] : null
+  const isConnected = xhsAccount?.isConnected
+
   return (
     <aside className="w-[72px] lg:w-[220px] shrink-0 h-full bg-sidebar flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden transition-all duration-300">
       
-      {/* 顶部环境光晕效 */}
+      {/* 顶部环境光晕效果 */}
       <div className="absolute top-[-100px] left-[-50px] w-[200px] h-[200px] bg-sidebar-glow rounded-full blur-[60px] pointer-events-none transition-all duration-700" />
       <div className="absolute bottom-[20%] right-[-50px] w-[150px] h-[150px] bg-sidebar-glow rounded-full blur-[50px] pointer-events-none opacity-50 transition-all duration-700" />
 
@@ -164,55 +172,59 @@ export function Sidebar() {
           onClick={() => setCurrentView('settings')}
         />
         
-        {/* Account Info (Dynamic) */}
-        <div 
-          onClick={() => {
-            if (!useAppStore.getState().accounts[currentPlatform]?.isConnected) {
-              setCurrentView('settings');
-            }
-          }}
-          className={clsx(
-            "mt-2 flex items-center justify-between p-3 rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
-            useAppStore.getState().accounts[currentPlatform]?.isConnected 
-              ? "bg-sidebar-bg-hover/50 hover:bg-sidebar-bg-active" 
-              : "bg-platform/5 hover:bg-platform/10 border-platform/20"
-          )}
-        >
-          <div className="flex items-center gap-3">
-            {useAppStore.getState().accounts[currentPlatform]?.avatar ? (
-              <img 
-                src={useAppStore.getState().accounts[currentPlatform]?.avatar} 
-                alt="Avatar" 
-                className="w-8 h-8 rounded-full object-cover ring-2 ring-black/5"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5">
-                {useAppStore.getState().accounts[currentPlatform]?.nickname?.charAt(0) || 'U'}
+        {/* Account Info (Sync with AppStore) */}
+        {!mounted ? (
+          <div className="mt-2 h-[58px] bg-sidebar-bg-hover animate-pulse rounded-xl" />
+        ) : (
+          <div 
+            onClick={() => {
+              if (!isConnected) {
+                setCurrentView('settings');
+              }
+            }}
+            className={clsx(
+              "mt-2 flex items-center justify-between p-3 rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
+              isConnected 
+                ? "bg-sidebar-bg-hover/50 hover:bg-sidebar-bg-active" 
+                : "bg-platform/5 hover:bg-platform/10 border-platform/20"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              {xhsAccount?.avatar ? (
+                <img 
+                  src={xhsAccount.avatar} 
+                  alt="Avatar" 
+                  className="w-8 h-8 rounded-full object-cover ring-2 ring-black/5"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5">
+                  {xhsAccount?.nickname?.charAt(0) || 'U'}
+                </div>
+              )}
+              <div className="hidden lg:flex flex-col">
+                 <span className="text-[13px] font-semibold text-sidebar-text-active truncate max-w-[100px]">
+                   {xhsAccount?.nickname || '未建立信道'}
+                 </span>
+                 <span className="text-[10px] text-sidebar-text-muted">
+                   {isConnected ? '已同步云端画像' : '点击前往建立连接'}
+                 </span>
+              </div>
+            </div>
+            {isConnected && (
+              <div 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCurrentView('settings');
+                }}
+                className="p-1 hover:bg-black/5 rounded-md transition-colors"
+                title="退出并重置"
+              >
+                <LogOut size={16} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
               </div>
             )}
-            <div className="hidden lg:flex flex-col">
-               <span className="text-[13px] font-semibold text-sidebar-text-active truncate max-w-[100px]">
-                 {useAppStore.getState().accounts[currentPlatform]?.nickname || '未连接账号'}
-               </span>
-               <span className="text-[10px] text-sidebar-text-muted">
-                 {useAppStore.getState().accounts[currentPlatform]?.isConnected ? '已建立信道' : '点击前往配置'}
-               </span>
-            </div>
           </div>
-          {useAppStore.getState().accounts[currentPlatform]?.isConnected && (
-            <div 
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentView('settings');
-              }}
-              className="p-1 hover:bg-black/5 rounded-md transition-colors"
-            >
-              <LogOut size={16} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
-            </div>
-          )}
-        </div>
+        )}
       </div>
-      
     </aside>
   )
 }
@@ -252,3 +264,5 @@ function NavItem({ active, icon, label, onClick }: { active: boolean, icon: Reac
     </div>
   )
 }
+
+
