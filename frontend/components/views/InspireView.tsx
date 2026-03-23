@@ -110,9 +110,9 @@ export function InspireView() {
 
         {/* Content Grid */}
         {isLoading ? (
-          <LoadingState text="正在搜索全网热门灵感..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border p-12" />
+          <LoadingState text="正在搜索全网热门灵感..." className="glass-panel rounded-2xl p-12" />
         ) : items.length === 0 ? (
-          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border p-12" />
+          <EmptyState title="暂无相关热门灵感" subTitle="请尝试切换其他分类或稍后再试" className="glass-panel rounded-2xl p-12" />
         ) : (
           <div className="grid grid-cols-3 gap-4 pb-4">
             {items.map((item, index) => {
@@ -122,7 +122,7 @@ export function InspireView() {
               return (
                 <div 
                   key={item.feed_id}
-                  className={`flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] transition-all duration-300 relative overflow-hidden hover:border-platform/30 hover:-translate-y-1 hover:shadow-[0_8px_24px_var(--platform-accent-light)] group`}
+                  className={`flex flex-col glow-card rounded-[18px] group`}
                 >
                   <div className={`absolute top-0 right-0 w-16 h-16 rounded-bl-[64px] opacity-[0.06] z-0 transition-opacity group-hover:opacity-[0.12] ${bgClass}`}></div>
                   
@@ -156,7 +156,7 @@ export function InspireView() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col justify-end p-4 gap-3">
                         <button 
                           onClick={(e) => handleUseItem(item, e)}
-                          className="w-full bg-white/50 backdrop-blur-xl/60 backdrop-blur-md text-platform rounded-[10px] py-2.5 text-[13px] font-bold shadow-lg flex items-center justify-center gap-2 hover:bg-platform hover:text-white transition-all transform translate-y-4 group-hover:translate-y-0"
+                          className="w-full glass-panel !bg-background/40 hover:!bg-platform/90 text-platform hover:text-white rounded-[12px] py-2.5 text-[13px] font-bold shadow-glow flex items-center justify-center gap-2 transform translate-y-4 group-hover:translate-y-0"
                         >
                           <Copy className="w-4 h-4" />
                           复刻爆款笔记
@@ -164,7 +164,7 @@ export function InspireView() {
                       </div>
 
                       {item.note_type === 'video' && (
-                        <div className="absolute top-3 right-3 bg-black/40 backdrop-blur-sm rounded-full p-2 shadow-sm z-10">
+                        <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-md rounded-full p-2 shadow-sm z-10">
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
                         </div>
                       )}

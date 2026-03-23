@@ -287,7 +287,7 @@ export function SettingsView() {
   return (
     <div className="flex flex-col h-full  overflow-hidden w-full">
       {/* Header */}
-      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-b border-border px-8 py-5 shrink-0 flex items-center justify-between">
+      <div className="glass-panel border-x-0 border-t-0 rounded-none px-8 py-5 shrink-0 flex items-center justify-between z-10">
         <div>
           <h2 className="text-[20px] font-bold text-text-main mb-1">大模型独立赋能中心</h2>
           <p className="text-[13px] text-text-muted">集中但互不干扰地管理各项核心业务的模型资源与连接密钥。</p>
@@ -319,7 +319,7 @@ export function SettingsView() {
 
       <div className="p-8 pb-32 overflow-y-auto space-y-8 flex-1 custom-scrollbar">
         {/* Tasks Matrix */}
-        <Card className="max-w-5xl shadow-sm border-border/60 !overflow-visible">
+        <Card className="max-w-5xl shadow-sm border-border/60 !overflow-visible glass-panel border-x-0 border-t-0 xl:border-x xl:border-t">
           <CardHeader className="bg-bg-main/50 border-b border-border/50 pb-4 rounded-t-[10px]">
             <div className="flex flex-col">
               <CardTitle className="text-[15px] mb-1">独立业务模型配置表 (Sandboxed Matrix)</CardTitle>
@@ -354,7 +354,7 @@ export function SettingsView() {
 
                 return (
                   <div key={cat.id} className={clsx("flex flex-col relative", openDropdownId === cat.id ? "z-50" : "z-10", isExpanded ? "z-20" : "")}>
-                    <div className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-bg-hover/40 transition-colors bg-white/50 backdrop-blur-xl/60 backdrop-blur-md relative rounded-sm">
+                    <div className="grid grid-cols-12 gap-4 px-6 py-4 items-center hover:bg-bg-hover/40 transition-colors glass-panel !bg-transparent !border-transparent relative rounded-sm">
                       {/* Feature */}
                       <div className="col-span-3 flex items-center gap-2.5">
                         <span className="text-[18px]">{cat.icon}</span>
@@ -422,7 +422,7 @@ export function SettingsView() {
                               value={endpoint} 
                               onChange={(e) => setFieldValues(p => ({...p, [`${cat.id}_endpoint`]: e.target.value}))} 
                               placeholder={`填写 ${conf.provider} 的代理/直连地址...`} 
-                              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md" 
+                              className="glass-panel !border-none shadow-inner" 
                             />
                           </div>
                           <div>
@@ -432,7 +432,7 @@ export function SettingsView() {
                               value={modelName} 
                               onChange={(e) => setFieldValues(p => ({...p, [`${cat.id}_model`]: e.target.value}))} 
                               placeholder="例如: gpt-4o, claude-3.5-sonnet..." 
-                              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md" 
+                              className="glass-panel !border-none shadow-inner" 
                             />
                           </div>
                           <div>
@@ -442,7 +442,7 @@ export function SettingsView() {
                               value={key} 
                               onChange={(e) => setFieldValues(p => ({...p, [`${cat.id}_key`]: e.target.value}))} 
                               placeholder="sk-..." 
-                              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md" 
+                              className="glass-panel !border-none shadow-inner" 
                             />
                           </div>
                           <div className="pt-2">
@@ -475,7 +475,7 @@ export function SettingsView() {
 
                         {/* 右侧：超参设定 */}
                         <div className="space-y-6">
-                           <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md p-4 rounded-xl border border-border/60 shadow-sm">
+                           <div className="glass-panel p-4 rounded-xl border-border/60 shadow-sm">
                               <div className="flex justify-between items-center mb-3">
                                 <span className="text-[12px] font-bold text-text-secondary">输出热度 (Temperature)</span>
                                 <span className="text-[12px] font-mono font-bold text-platform">{temperature.toFixed(1)}</span>
@@ -490,7 +490,7 @@ export function SettingsView() {
                               <p className="text-[10px] text-text-muted mt-2 leading-tight">数值越高创造力与随机性越强；数值越低内容风格越刻板求稳。</p>
                            </div>
 
-                           <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md p-4 rounded-xl border border-border/60 shadow-sm">
+                           <div className="glass-panel p-4 rounded-xl border-border/60 shadow-sm">
                               <div className="flex justify-between items-center mb-3">
                                 <span className="text-[12px] font-bold text-text-secondary">承载窗口 (Max Tokens)</span>
                                 <span className="text-[12px] font-mono font-bold text-platform">{maxTokens}</span>
@@ -514,7 +514,7 @@ export function SettingsView() {
         </Card>
 
         {/* XHS Engine & Account Status Card */}
-        <Card className="max-w-5xl shadow-sm border-border/60">
+        <Card className="max-w-5xl shadow-sm border-border/60 glass-panel border-x-0 border-t-0 xl:border-x xl:border-t mt-4">
           <CardHeader className="bg-bg-main/50 border-b border-border/50 pb-4 rounded-t-[10px]">
             <div className="flex flex-col">
               <CardTitle className="text-[15px] mb-1">内容创作平台引擎与分发状态 (Engine Sync)</CardTitle>
@@ -522,7 +522,7 @@ export function SettingsView() {
             </div>
           </CardHeader>
           <CardBody className="p-8">
-            <div className="flex items-center justify-between p-6 rounded-2xl bg-white border border-border/60 shadow-sm transition-all hover:border-platform/20">
+            <div className="flex items-center justify-between p-6 rounded-2xl glass-panel !bg-background/40 border-border/60 shadow-sm transition-all hover:border-platform/20">
               <div className="flex items-center gap-5">
                 {/* 账号头像态 */}
                 <div className="relative">

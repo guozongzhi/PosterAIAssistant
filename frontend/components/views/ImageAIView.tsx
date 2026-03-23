@@ -33,9 +33,9 @@ export function ImageAIView() {
   }
 
   return (
-    <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
+    <div className="flex xl:grid xl:grid-cols-[280px_1fr] h-full overflow-hidden w-full gap-2">
       {/* Left Panel */}
-      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] w-[270px] xl:w-full shrink-0">
+      <div className="panel-left w-[280px] xl:w-full min-h-0 shrink-0 relative z-40 mx-2 my-2">
         
         {/* Prompt Section */}
         <div>
@@ -82,8 +82,8 @@ export function ImageAIView() {
               <div 
                 key={s}
                 onClick={() => setActiveStyle(s)}
-                className={`border-[1.5px] rounded-[20px] py-[5px] px-3 text-[11px] cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30 hover:text-platform
-                  ${activeStyle === s ? 'border-platform bg-platform text-white font-medium hover:text-white' : 'border-border text-text-main'}`}
+                className={`border-[1.5px] rounded-[20px] py-[5px] px-3 text-[11px] cursor-pointer transition-all duration-150 glass-panel hover:border-platform/30 hover:text-platform
+                  ${activeStyle === s ? 'border-platform !bg-platform text-white font-medium hover:text-white' : 'border-border text-text-main'}`}
               >
                 {s}
               </div>
@@ -135,9 +135,9 @@ export function ImageAIView() {
       </div>
 
       {/* Right Panel */}
-      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden mr-2 my-2">
         {state === 'done' && (
-          <div className="result-topbar animate-in fade-in duration-300">
+          <div className="result-topbar animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
             <div className="flex items-center gap-3">
               <h2 className="text-[15px] font-bold text-text-main">生成绘图</h2>
               <div className="h-4 w-[1px] bg-border mx-1" />
@@ -155,13 +155,13 @@ export function ImageAIView() {
           </div>
         )}
 
-        <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
+        <div className="overflow-y-auto flex flex-col gap-3.5 flex-1 custom-scrollbar">
           {state === 'generating' ? (
-            <LoadingState text="AI 扩散模型正在渲染您的专属视觉画面..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border h-full" />
+            <LoadingState text="AI 扩散模型正在渲染您的专属视觉画面..." className="glass-panel rounded-2xl h-full m-4" />
           ) : (
-            <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full">
-              <Card className="flex-1 flex flex-col">
-                <CardHeader className="flex flex-row justify-between items-center">
+            <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full p-4 pt-0">
+              <Card className="flex-1 flex flex-col glass-panel !bg-transparent !border-transparent shadow-none">
+                <CardHeader className="flex flex-row justify-between items-center glass-panel rounded-xl mb-2 py-3">
                   <CardTitle>🖼️ 生成结果</CardTitle>
                   <div className="flex gap-1.5 items-center">
                     <Button variant="ghost" size="sm" onClick={handleGenerate}>重新生成</Button>
@@ -181,7 +181,7 @@ export function ImageAIView() {
                             AI 绘图结果 {idx}
                           </div>
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center flex-col gap-1.5">
-                            <button className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 hover:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
+                            <button className="glass-panel !bg-background/80 hover:!bg-platform text-text-main hover:text-white border-none rounded-[8px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 shadow-glow">
                               设为封面
                             </button>
                           </div>
@@ -192,8 +192,8 @@ export function ImageAIView() {
                 </CardBody>
               </Card>
 
-              <Card>
-                <CardHeader>
+              <Card className="glass-panel rounded-xl border-border/50">
+                <CardHeader className="py-2.5">
                   <CardTitle>✏️ 图片精修</CardTitle>
                 </CardHeader>
                 <CardBody padding="sm">

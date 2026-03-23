@@ -9,7 +9,8 @@ import { Chip } from '@/components/ui/Chip'
 import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAppStore } from '@/stores/appStore'
-import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus } from 'lucide-react'
+import clsx from 'clsx'
 
 const TOPICS = [
   { text: '夏日防晒攻略', heat: '2340万 浏览 · ↑ 28%', hot: true },
@@ -35,8 +36,18 @@ export function GenerateView() {
   
   const [isGenerating, setIsGenerating] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
-  const [result, setResult] = useState<GeneratePostResponse | null>(null)
+  const [result, setResult] = useState<GeneratePostResponse>({
+    title: '',
+    body: '',
+    tags: [],
+    predict_score: 0,
+    word_count: 0
+  } as unknown as GeneratePostResponse)
   const [dynamicTopics, setDynamicTopics] = useState<any[]>([])
+  
+  const [isDockCollapsed, setIsDockCollapsed] = useState(false)
+  const [isAddingTag, setIsAddingTag] = useState(false)
+  const [newTagVal, setNewTagVal] = useState('')
   
   // 新增：允许用户在右侧输入的额外关键词/提示信息
   const [userPrompt, setUserPrompt] = useState("")
@@ -348,16 +359,30 @@ export function GenerateView() {
   }
 
   return (
-    <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
-      {/* Left Panel */}
-      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border p-4 flex flex-col gap-4 w-[280px] h-full min-h-0 shrink-0 relative z-40">
-        
-        <div className="flex justify-between items-center mb-1 shrink-0">
-          <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted">选择主题 (实时热门)</span>
-          <Button variant="ghost" className="!h-6 !px-2 !text-[10.5px] text-platform hover:bg-platform/10" onClick={() => setShowSettings(!showSettings)}>
-            ⚙️ 高级配置
-          </Button>
-        </div>
+    <div className="flex h-full overflow-hidden w-full gap-2">
+      {/* Left Panel - Context Dock */}
+      <div className={clsx(
+        "panel-left h-full min-h-0 shrink-0 relative z-40 mx-2 my-2 transition-all duration-300",
+        isDockCollapsed ? "w-[48px] px-1 py-4 flex flex-col items-center cursor-pointer hover:bg-white/40 group overflow-hidden" : "w-[280px]"
+      )}>
+        {isDockCollapsed ? (
+          <div className="flex flex-col items-center gap-6 text-text-muted mt-2 opacity-60 group-hover:opacity-100 transition-opacity" onClick={() => setIsDockCollapsed(false)}>
+            <ChevronRight className="w-5 h-5 group-hover:text-platform transition-colors" />
+            <div className="[writing-mode:vertical-rl] tracking-widest text-[12px] font-bold text-text-secondary mt-4">展开创作参数</div>
+          </div>
+        ) : (
+          <div className="flex flex-col h-full min-h-0 w-full animate-in fade-in duration-300">
+            <div className="flex justify-between items-center mb-1 shrink-0">
+              <span className="text-[11px] font-bold tracking-[0.08em] uppercase text-text-muted flex items-center gap-1">
+                <button onClick={() => setIsDockCollapsed(true)} className="p-0.5 rounded hover:bg-black/5 text-text-muted transition-colors">
+                  <ChevronLeft size={14} />
+                </button>
+                选择主题 (实时热门)
+              </span>
+              <Button variant="ghost" className="!h-6 !px-2 !text-[10.5px] text-platform hover:bg-platform/10 shrink-0" onClick={() => setShowSettings(!showSettings)}>
+                ⚙️ 高级配置
+              </Button>
+            </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5 pr-1 -mr-1">
           {dynamicTopics.length === 0 ? (
@@ -366,10 +391,10 @@ export function GenerateView() {
             <div 
               key={t.text}
               onClick={() => setTopic(topic === t.text ? "" : t.text)}
-              className={`shrink-0 border rounded-[10px] py-3 px-3.5 cursor-pointer transition-all duration-200 relative overflow-hidden bg-white/60 backdrop-blur-md hover:border-platform/40 hover:shadow-sm
+              className={`shrink-0 glow-card py-3 px-3.5 transition-all duration-200 relative
                 before:content-[''] before:absolute before:left-0 before:top-0 before:bottom-0 before:w-[3px] before:bg-transparent before:transition-all duration-200
                 hover:before:bg-platform/50
-                ${topic === t.text ? 'border-platform bg-white shadow-[0_2px_12px_rgba(255,36,66,0.08)] before:bg-platform scale-[1.01]' : 'border-border/60'}`}
+                ${topic === t.text ? 'border-platform !bg-background shadow-[0_2px_12px_rgba(255,36,66,0.08)] before:bg-platform scale-[1.01]' : 'border-border/60'}`}
             >
               <div className="flex items-start justify-between mb-1.5 gap-2">
                 <div className="text-[13px] font-bold leading-[1.4] text-text-main line-clamp-2">#{t.text}</div>
@@ -399,6 +424,16 @@ export function GenerateView() {
           ))}
         </div>
 
+        <div className="shrink-0 pt-2 pb-1">
+          <span className="text-[10.5px] font-bold tracking-[0.05em] uppercase text-text-secondary mb-1.5 block">✍️ 补充附加诉求 (可选)</span>
+          <Textarea 
+            className="w-full text-[12px] !bg-white/40 focus:!bg-white min-h-[80px]" 
+            placeholder="例如：突出产品去角质卖点、目标健身人群等..." 
+            value={userPrompt}
+            onChange={(e) => setUserPrompt(e.target.value)}
+          />
+        </div>
+
         <div className="mt-auto pt-3 border-t border-border/50 shrink-0">
           <Button variant="action" onClick={handleGenerate} isLoading={isGenerating}>
             ✨ 一键生成爆款笔记
@@ -407,7 +442,7 @@ export function GenerateView() {
 
         {/* Floating Settings Popover */}
         {showSettings && (
-          <div className="absolute left-[295px] top-6 w-[280px] bg-white/95 backdrop-blur-2xl border border-border shadow-[0_8px_30px_rgba(0,0,0,0.08)] rounded-[16px] p-5 z-50 animate-in fade-in slide-in-from-left-2 duration-200">
+          <div className="absolute left-[295px] top-6 w-[280px] glass-panel shadow-float rounded-[16px] p-5 z-50 animate-in fade-in slide-in-from-left-2 duration-200">
             <div className="flex justify-between items-center mb-5 pb-3 border-b border-border/50">
               <h3 className="font-bold text-[14px] text-text-main flex items-center gap-2"><span>⚙️</span> 生成参数配置</h3>
               <button onClick={() => setShowSettings(false)} className="text-text-muted hover:text-text-main transition-colors text-lg leading-none">✕</button>
@@ -491,12 +526,15 @@ export function GenerateView() {
             </div>
           </div>
         )}
+          </div>
+        )}
       </div>
 
        {/* Right Panel */}
-      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
-        {(!isGenerating && !isPublishing) && !!result && (
-          <div className="result-topbar animate-in fade-in duration-300 !py-2.5 !px-5 flex items-center justify-between bg-white/70 backdrop-blur-md border-b border-border shadow-sm">
+      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden mr-2 my-2">
+        {/* The result object is now always present, so we only check for loading states */}
+        {(!isGenerating && !isPublishing) && (
+          <div className="result-topbar animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
                 <Send size={16} className="text-platform" />
@@ -541,7 +579,7 @@ export function GenerateView() {
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
         {isGenerating ? (
-          <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1 flex flex-col items-center justify-center gap-6 p-8">
+          <div className="glass-panel rounded-2xl flex-1 flex flex-col items-center justify-center gap-6 p-8">
             {/* 脉冲动画圈 */}
             <div className="relative w-20 h-20">
               <div className="absolute inset-0 rounded-full border-4 border-platform/20 animate-ping" />
@@ -589,7 +627,7 @@ export function GenerateView() {
             `}</style>
           </div>
         ) : isPublishing ? (
-          <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border flex-1 flex flex-col items-center justify-center gap-6 p-8">
+          <div className="glass-panel rounded-2xl flex-1 flex flex-col items-center justify-center gap-6 p-8">
             {/* 发布动画 */}
             <div className="relative w-20 h-20">
               <div className="absolute inset-0 rounded-full border-4 border-orange-200 animate-spin" style={{ animationDuration: '3s', borderTopColor: 'transparent' }} />
@@ -635,41 +673,19 @@ export function GenerateView() {
               </span>
             </div>
           </div>
-        ) : !result ? (
-          <div className="flex-1 flex flex-col bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border overflow-hidden">
-             <div className="p-6 pb-2">
-               <h3 className="text-[18px] font-bold text-text-main mb-1.5 flex items-center gap-2">
-                 <span>✍️ 提供专属素材或诉求（可选）</span>
-               </h3>
-               <p className="text-[13px] text-text-muted">你可以在这里随意键入核心大纲、产品卖点或口语化诉求。AI 引擎会同时结合左侧选中热点【<span className="text-platform font-semibold">#{topic}</span>】为你量身定做。</p>
-             </div>
-             <div className="flex-1 p-6 pt-2">
-               <Textarea 
-                 className="w-full h-full min-h-[400px] text-[15px] !bg-white/40 xl:!bg-white/60 focus:!bg-white" 
-                 placeholder={`例如：
-- 我想推销一款带磨砂颗粒的沐浴露
-- 突出清爽去角质的卖点
-- 目标人群是经常健身流汗的年轻男女
-- 语气尽量活泼一点
-`}
-                 value={userPrompt}
-                 onChange={(e) => setUserPrompt(e.target.value)}
-               />
-             </div>
-          </div>
         ) : (
-          <>
+          <div className="animate-in fade-in duration-500">
             {/* Stats */}
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+              <div className="glass-panel rounded-xl py-3 px-3.5">
                 <div className="text-[22px] font-bold text-platform mb-0.5">{result.predict_score}</div>
                 <div className="text-[10.5px] text-text-muted">预估爆款分</div>
               </div>
-              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+              <div className="glass-panel rounded-xl py-3 px-3.5">
                 <div className="text-[22px] font-bold text-platform mb-0.5">{result.word_count}</div>
                 <div className="text-[10.5px] text-text-muted">字数</div>
               </div>
-              <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5">
+              <div className="glass-panel rounded-xl py-3 px-3.5">
                 <div className="text-[22px] font-bold text-platform mb-0.5">{result.tags?.length || 0}</div>
                 <div className="text-[10.5px] text-text-muted">话题标签数</div>
               </div>
@@ -689,8 +705,8 @@ export function GenerateView() {
             </Card>
 
             {/* Body */}
-            <Card className="!overflow-visible flex-1">
-              <CardHeader className="flex flex-row justify-between items-center sticky top-0 z-20 bg-white/95 backdrop-blur-md rounded-t-2xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
+            <Card className="!overflow-visible flex-1 mt-1 glass-panel !border-none !bg-transparent">
+              <CardHeader className="flex flex-row justify-between items-center sticky top-0 z-20 glass-panel rounded-t-xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
                 <CardTitle>📝 正文</CardTitle>
                 <div className="flex gap-1.5 items-center">
                   <Button variant="ghost" size="sm" onClick={handleGenerate}>重写全文</Button>
@@ -715,17 +731,59 @@ export function GenerateView() {
                   </div>
                 </div>
               </CardBody>
-              {result.tags && result.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 py-[11px] px-[15px] border-t border-border-light">
-                  {result.tags.map(tag => (
-                    <Chip key={tag} variant="tag">{tag}</Chip>
-                  ))}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-2 py-[11px] px-[15px] border-t border-border-light min-h-[48px]">
+                {result.tags?.map(tag => (
+                  <Chip key={tag} variant="tag" className="group flex items-center pr-1.5 cursor-default transition-all hover:bg-platform/10">
+                    {tag}
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); setResult({...result, tags: result.tags?.filter(t => t !== tag)}) }} 
+                      className="ml-1 opacity-0 group-hover:opacity-100 p-0.5 rounded-full hover:bg-black/10 transition-all"
+                    >
+                      <X size={10} className="text-text-muted hover:text-platform" />
+                    </button>
+                  </Chip>
+                ))}
+                
+                {isAddingTag ? (
+                  <input 
+                    autoFocus
+                    className="text-[12px] px-2 py-0.5 w-[100px] bg-white border border-platform rounded-md focus:outline-none focus:ring-1 focus:ring-platform/30"
+                    value={newTagVal}
+                    onChange={(e) => setNewTagVal(e.target.value)}
+                    onBlur={() => {
+                      if (newTagVal.trim() && !result.tags?.includes(newTagVal.trim())) {
+                        setResult({...result, tags: [...(result.tags || []), newTagVal.trim()]})
+                      }
+                      setIsAddingTag(false)
+                      setNewTagVal('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        if (newTagVal.trim() && !result.tags?.includes(newTagVal.trim())) {
+                          setResult({...result, tags: [...(result.tags || []), newTagVal.trim()]})
+                        }
+                        setIsAddingTag(false)
+                        setNewTagVal('')
+                      } else if (e.key === 'Escape') {
+                        setIsAddingTag(false)
+                        setNewTagVal('')
+                      }
+                    }}
+                  />
+                ) : (
+                  <button 
+                    onClick={() => setIsAddingTag(true)} 
+                    className="flex items-center justify-center w-[20px] h-[20px] rounded-full border border-dashed border-border-light hover:border-platform hover:text-platform transition-colors text-text-muted shrink-0"
+                    title="自定义标签"
+                  >
+                    <Plus size={12} />
+                  </button>
+                )}
+              </div>
             </Card>
 
             {/* 🖼️ 智能推荐配图区 */}
-            <div className="bg-white/80 backdrop-blur-md border border-border shadow-sm rounded-[14px] p-5 mb-2 mt-4 animate-in fade-in slide-in-from-bottom-2">
+            <div className="glass-panel shadow-sm rounded-xl p-5 mb-2 mt-2 animate-in fade-in slide-in-from-bottom-2">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center">
@@ -841,7 +899,7 @@ export function GenerateView() {
             </Card>
 
             <div className="h-4" />
-          </>
+          </div>
         )}
         </div>
       </div>

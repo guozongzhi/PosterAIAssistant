@@ -3,6 +3,7 @@ import './globals.css'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 import { ThemeWrapper } from '@/components/layout/ThemeWrapper'
+import { ThemeProvider } from '@/components/ThemeProvider'
 
 export const metadata: Metadata = {
   title: 'Poster AI Assistant',
@@ -17,7 +18,8 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <ThemeWrapper>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <ThemeWrapper>
           <div className="flex h-screen w-screen bg-sidebar overflow-hidden font-sans">
             {/* Sidebar */}
             <Sidebar />
@@ -34,7 +36,8 @@ export default function RootLayout({
             </div>
             
           </div>
-        </ThemeWrapper>
+          </ThemeWrapper>
+        </ThemeProvider>
       </body>
     </html>
   )

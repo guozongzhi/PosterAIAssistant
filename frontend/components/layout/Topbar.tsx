@@ -73,9 +73,9 @@ export function Topbar() {
   const activeCategory = getActiveModelCategory()
 
   return (
-    <header className="h-[64px] bg-white/70 backdrop-blur-xl border-b border-border/50 px-6 flex items-center justify-between shrink-0 sticky top-0 z-40 transition-all">
+    <header className="h-[64px] glass-panel border-b-0 border-border/50 px-6 flex items-center justify-between shrink-0 sticky top-0 z-40 transition-all rounded-b-xl mx-4 mt-2">
       <div className="flex items-center gap-4">
-        <h1 className="text-[18px] font-bold text-text-main flex items-center gap-2 tracking-tight">
+        <h1 className="text-[18px] font-bold text-text-main flex items-center gap-2 tracking-tight drop-shadow-sm">
           {getViewTitle()}
         </h1>
         
