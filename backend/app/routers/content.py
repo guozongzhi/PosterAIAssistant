@@ -182,9 +182,20 @@ async def publish_post_to_platform(req: PublishRequest):
         raw_res_data = res.get("data", "{}")
         remote_data = json.loads(raw_res_data)
         
-        # 检查内部状态
-        if isinstance(remote_data, dict) and remote_data.get("status") == "发布失败":
-            return BaseResponse(code=500, message=f"小红书发布中途失败: {remote_data.get('message', '未知错误')}", data=remote_data)
+        # 检查内部状态是否隐藏了错误
+        if isinstance(remote_data, dict):
+            is_failed = (
+                remote_data.get("status") == "发布失败" or 
+                "error" in remote_data or 
+                (remote_data.get("code") and remote_data.get("code") != 200)
+            )
+            if is_failed:
+                err_msg = remote_data.get("message") or remote_data.get("error") or "未知错误"
+                return BaseResponse(code=500, message=f"小红书发布失败: {err_msg}", data=remote_data)
+
+        # 二次检查：返回的数据如果是字符串本身包含 'error' 或者 '失败'
+        if isinstance(remote_data, str) and ("error" in remote_data.lower() or "失败" in remote_data):
+            return BaseResponse(code=500, message=f"小红书发布失败: {remote_data}", data={"raw": remote_data})
 
         return BaseResponse(
             message=f"已成功通过自动化引擎发布至小红书（{publish_args['visibility']}）", 
