@@ -42,6 +42,12 @@ export interface GeneratePostRequest {
   auto_tags: boolean
   hit_elements: boolean
   system_prompt?: string
+  reference_context?: string
+}
+
+export interface SearchContextResponse {
+  context_string: string
+  references: { title: string; likes: string | number; desc: string }[]
 }
 
 export interface GeneratePostResponse {

@@ -29,6 +29,10 @@ apiClient.interceptors.response.use(
 )
 
 export const ContentService = {
+  /** 独立搜索前置上下文（RAG） */
+  searchContext(topic: string): Promise<ApiResponse<import('@/types/api').SearchContextResponse>> {
+    return apiClient.post('/content/search-context', { topic })
+  },
   /** 内容生成 */
   generatePost(data: GeneratePostRequest): Promise<ApiResponse<GeneratePostResponse>> {
     return apiClient.post('/content/generate-post', data)

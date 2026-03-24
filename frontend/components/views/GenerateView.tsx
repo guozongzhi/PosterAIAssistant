@@ -78,10 +78,12 @@ export function GenerateView() {
   // 生成/发布过程中的实时计时器与阶段提示
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [stageIndex, setStageIndex] = useState(0)
+  const [ragReferences, setRagReferences] = useState<{title: string, likes: string|number, desc: string}[]>([])
+  const [dynamicStages, setDynamicStages] = useState<string[]>([
+    '🔍 正在初始化全网实时热点检索...',
+    '✨ 连接底层知识库寻找对标数据...'
+  ])
   
-  const GENERATE_STAGES = [
-    '✨ AI 正在生成中，通常需要 20-60 秒...',
-  ]
   const PUBLISH_STAGES = [
     '🚀 正在通过自动化引擎发布至小红书...',
   ]
@@ -100,12 +102,12 @@ export function GenerateView() {
 
   React.useEffect(() => {
     if (!isGenerating && !isPublishing) return
-    const stages = isGenerating ? GENERATE_STAGES : PUBLISH_STAGES
+    const stages = isGenerating ? dynamicStages : PUBLISH_STAGES
     const interval = setInterval(() => {
       setStageIndex(prev => (prev + 1) % stages.length)
     }, 5000)
     return () => clearInterval(interval)
-  }, [isGenerating, isPublishing])
+  }, [isGenerating, isPublishing, dynamicStages])
 
   const refreshImages = (customKeyword?: string) => {
     setIsGeneratingImages(true)
@@ -233,10 +235,40 @@ export function GenerateView() {
   const handleGenerate = async () => {
     try {
       setIsGenerating(true)
-      // 如果用户有自己的输入，则拼接到 topic 中交给后端和 AI 共同参考
+      setStageIndex(0)
+      setRagReferences([]) // 清空上次记录
+      setDynamicStages([
+        '🔍 正在初始化全网实时热点检索...',
+        '🔍 正在连接小红书底层获取爆款数据...'
+      ])
+
       const finalTopic = userPrompt.trim() 
         ? `参考主题设为【${topic}】，附加专属诉求素材：${userPrompt}`
         : topic
+
+      let refContext = ""
+      try {
+        const searchRes = await ContentService.searchContext(topic || "通用主题")
+        if (searchRes.code === 200 && searchRes.data?.references?.length > 0) {
+          refContext = searchRes.data.context_string
+          const refs = searchRes.data.references
+          setRagReferences(refs)
+          const newStages = refs.map((r: any) => `🎯 锁定对标爆款: ${r.title.slice(0, 15)}...`)
+          newStages.push('✨ AI 吸取爆款精髓，正在深度思考生成中...')
+          newStages.push('🚀 强化小红书网感与排版格式...')
+          setDynamicStages(newStages)
+        } else {
+          setDynamicStages([
+            '⚠️ 暂无精准对标数据，AI 正在依靠自有知识库思考中...',
+            '🚀 正在优化金句与结构...'
+          ])
+        }
+      } catch (err) {
+         setDynamicStages([
+            '⚠️ 检索热点超时，AI 正在依靠自有模型能力生成中...',
+            '🚀 正在优化内容排版...'
+          ])
+      }
 
       const req: GeneratePostRequest = {
         topic: finalTopic,
@@ -244,7 +276,8 @@ export function GenerateView() {
         length,
         auto_tags: autoTags,
         hit_elements: hitElements,
-        system_prompt: systemPrompt || undefined
+        system_prompt: systemPrompt || undefined,
+        reference_context: refContext
       }
       const res = await ContentService.generatePost(req)
       if (res.code === 200 && res.data) {
@@ -594,12 +627,32 @@ export function GenerateView() {
             {/* 动态阶段文案（带淡入动画） */}
             <div className="text-center">
               <div key={stageIndex} className="text-[15px] font-bold text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
-                {GENERATE_STAGES[stageIndex % GENERATE_STAGES.length]}
+                {dynamicStages[stageIndex % dynamicStages.length]}
               </div>
               <div className="text-[12px] text-text-muted mt-2 font-medium">
                 大模型正在全力运转中，通常需要 20-60 秒
               </div>
             </div>
+
+            {/* RAG Reference List during generation */}
+            {ragReferences.length > 0 && (
+              <div className="mt-4 w-full max-w-md text-left bg-white/50 p-4 rounded-xl border border-border/40 animate-in fade-in slide-in-from-bottom-2 duration-500 shadow-sm">
+                <div className="text-[12px] font-bold text-platform mb-3 flex items-center gap-1.5"><Search size={14} /> 🎯 正在被系统深度拆解的对标爆款：</div>
+                <div className="flex flex-col gap-2.5">
+                  {ragReferences.slice(0, 5).map((ref, i) => (
+                    <div key={i} className="flex items-start gap-2.5 text-[11px] leading-tight group">
+                      <span className="shrink-0 w-4 h-4 rounded-full bg-platform/10 text-platform flex items-center justify-center font-bold text-[9px] mt-0.5">{i+1}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-text-main font-semibold truncate group-hover:text-platform transition-colors">{ref.title}</div>
+                        <div className="text-text-muted mt-1 flex items-center gap-3">
+                          <span className="bg-white px-1.5 py-0.5 rounded shadow-sm">👍 {ref.likes} 互动</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 实时计时器 */}
             <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
@@ -872,31 +925,79 @@ export function GenerateView() {
             </div>
 
             {/* Cover Suggestions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>🖼️ 封面风格建议</CardTitle>
-                <div className="flex gap-1.5 items-center">
-                  <Button variant="ghost" size="sm" onClick={() => setCurrentView('image')}>去生成封面</Button>
+            <div className="glass-panel shadow-sm rounded-xl p-5 mb-2 animate-in fade-in slide-in-from-bottom-2">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center">
+                    <ImagePlus size={14} className="text-platform" />
+                  </div>
+                  <h3 className="text-[14px] font-bold text-text-main">封面风格建议</h3>
+                  <span className="text-[10px] text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">AIGC</span>
                 </div>
-              </CardHeader>
-              <CardBody>
-                <div className="grid grid-cols-3 gap-[9px]">
-                  {/* Mock image placeholders with exact DOM structure of V5 prototype */}
-                  {[1, 2, 3].map((idx) => (
-                    <div key={idx} className={`relative rounded-[9px] overflow-hidden cursor-pointer border-2 transition-all duration-150 aspect-[3/4] group ${idx === 1 ? 'border-platform' : 'border-transparent hover:border-platform'}`}>
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#FFD6DC] to-[#FFF0F2] flex items-center justify-center text-platform font-bold text-2xl opacity-60">
-                        风格 {idx}
-                      </div>
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center flex-col gap-1.5">
-                        <button className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 hover:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-none rounded-[6px] py-1.5 px-3 text-[11.5px] font-semibold cursor-pointer transition-all duration-120 text-text-main">
-                          选用此风格
-                        </button>
-                      </div>
+                <Button variant="ghost" className="h-8 px-2.5 bg-white border border-border shadow-sm hover:bg-gray-50 text-platform hover:text-platform/80" onClick={() => setCurrentView('image_ai')}>
+                  <span className="text-[12px] font-bold">去定制封面</span>
+                </Button>
+              </div>
+
+              <div className="flex overflow-x-auto gap-3 pb-2 custom-scrollbar">
+                {[
+                  {title: "极简风", desc: "大字报加亮", color: "from-[#FDFBFB] to-[#EBEDEE]"},
+                  {title: "杂志风", desc: "时尚感拉满", color: "from-[#FFD6DC] to-[#FFF0F2]"},
+                  {title: "高定风", desc: "质感与低调", color: "from-[#cfd9df] to-[#e2ebf0]"}
+                ].map((style, idx) => (
+                  <div 
+                    key={idx} 
+                    className={`group shrink-0 relative w-[130px] rounded-xl overflow-hidden border-2 shadow-sm cursor-pointer transition-all aspect-[3/4]
+                      ${idx === 0 ? 'border-platform shadow-platform/10' : 'border-border/40 hover:border-platform'}`}
+                    onClick={() => setCurrentView('image_ai')}
+                  >
+                    <div className={`absolute inset-0 bg-gradient-to-br ${style.color} flex flex-col items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity`}>
+                      <div className="text-[18px] mb-1 font-black tracking-wider text-text-main drop-shadow-sm">{style.title}</div>
+                      <div className="text-[11px] font-medium text-text-muted">{style.desc}</div>
                     </div>
-                  ))}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center">
+                      <button className="bg-white/90 backdrop-blur-md border border-white/20 rounded-[6px] py-1.5 px-3 text-[11px] font-bold text-platform shadow-sm scale-95 group-hover:scale-100 transition-transform">
+                        选用生成
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <div 
+                  className="shrink-0 w-[130px] rounded-xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-platform/40 hover:bg-platform/5 transition-all aspect-[3/4] text-text-muted hover:text-platform"
+                  onClick={() => setCurrentView('image_ai')}
+                >
+                  <Plus size={20} />
+                  <span className="text-[11px] font-medium">更多风格</span>
                 </div>
-              </CardBody>
-            </Card>
+              </div>
+            </div>
+
+            {/* RAG References Card */}
+            {ragReferences.length > 0 && (
+              <Card className="mt-2 glass-panel border-border/60 overflow-hidden mb-2">
+                <CardHeader className="py-2.5 px-4 border-b border-border/40 bg-gray-50/50 rounded-t-xl">
+                  <CardTitle className="text-[13px] flex items-center gap-2"><Search size={14} className="text-platform" /> 🔗 检索对标记录 (RAG Context)</CardTitle>
+                </CardHeader>
+                <CardBody className="p-0">
+                  <div className="flex flex-col max-h-[250px] overflow-y-auto custom-scrollbar">
+                    {ragReferences.map((ref, i) => (
+                      <div key={i} className="p-3 border-b border-border/30 last:border-b-0 hover:bg-gray-50/50 transition-colors">
+                        <div className="flex items-start gap-2.5">
+                          <span className="shrink-0 w-5 h-5 rounded-md bg-platform/10 text-platform flex items-center justify-center font-bold text-[11px]">{i+1}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[12.5px] text-text-main font-bold truncate">{ref.title}</div>
+                            {ref.desc && <div className="text-[11px] text-text-muted mt-1.5 leading-relaxed line-clamp-2">{ref.desc}</div>}
+                            <div className="text-[10px] text-platform/80 font-semibold mt-2 bg-platform/5 inline-block px-1.5 py-0.5 rounded border border-platform/10">
+                              👍 {ref.likes} 原帖互动量
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardBody>
+              </Card>
+            )}
 
             <div className="h-4" />
           </div>

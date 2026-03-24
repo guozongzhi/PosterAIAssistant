@@ -5,7 +5,7 @@ import shutil
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from app.models.schemas import BaseResponse, GeneratePostRequest, GeneratePostResponse
+from app.models.schemas import BaseResponse, GeneratePostRequest, GeneratePostResponse, SearchContextRequest, SearchContextResponse
 from app.services.ai_service import ai_service
 from app.services.mcp_client import mcp_client
 from app.config import settings
@@ -43,12 +43,60 @@ async def get_default_prompt():
     """返回默认的系统提示词，供前端初始化编辑区。"""
     return BaseResponse(data={"prompt": SYSTEM_PROMPT})
 
+@router.post("/search-context", response_model=BaseResponse)
+async def get_search_context(req: SearchContextRequest):
+    """
+    单独抽离的搜索步骤，返回 RAG 上下文与结构化的详情列表。
+    """
+    context_string = ""
+    references = []
+    try:
+        search_resp = await mcp_client.call_tool("search_feeds", {"keyword": req.topic})
+        data_text = search_resp.get("data", "{}")
+        if data_text:
+            parsed = json.loads(data_text)
+            feeds = parsed.get("feeds", []) if isinstance(parsed, dict) else (parsed if isinstance(parsed, list) else [])
+            
+            if feeds:
+                ref_lines = []
+                for idx, item in enumerate(feeds[:8]): # 优先取前 8 篇
+                    note = item.get("noteCard", item)
+                    title = note.get("displayTitle", note.get("title", ""))
+                    interact = note.get("interactInfo", {})
+                    likes = interact.get("likedCount", note.get("likes", "0"))
+                    desc = note.get("desc", "")
+                    
+                    if title or desc:
+                        if title:
+                            references.append({
+                                "title": title,
+                                "likes": likes,
+                                "desc": desc[:80] + "..." if len(desc) > 80 else desc
+                            })
+                        ref_lines.append(f"{idx+1}. 标题：{title} | 互动量：{likes}")
+                        if desc:
+                            ref_lines.append(f"   摘要：{desc[:100]}...")
+                
+                if ref_lines:
+                    context_string = (
+                        "【系统首发搜索到的当前全网最热门的相关真实笔记参考（请尽量模仿其网感和切入点，"
+                        "严禁捏造虚假产品参数或不存在的事实事实）】：\n" + 
+                        "\n".join(ref_lines) + 
+                        "\n\n请严格基于以上真实语料的风格、痛点与结构，结合以下用户诉求生成一篇全新的小红书笔记：\n"
+                    )
+    except Exception as e:
+        print(f"RAG Search Context failed: {e}")
+        
+    return BaseResponse(data=SearchContextResponse(context_string=context_string, references=references).dict())
+
 @router.post("/generate-post", response_model=BaseResponse)
 async def mock_generate_post(req: GeneratePostRequest):
     """
     通过 AI 引擎生成贴文内容。以 JSON 模式确保双端契约严谨。
+    直接接收前端传入的 reference_context。
     """
-    user_prompt = f"请生成一篇小红书笔记：\\n主题：{req.topic}\\n风格：{req.style}\\n篇幅要求：{req.length}\\n自动添加话题/标签：{req.auto_tags}\\n要求结构清晰，引入痛点/行动号召：{req.hit_elements}"
+    reference_context = req.reference_context if req.reference_context else ""
+    user_prompt = f"{reference_context}主题：{req.topic}\n风格：{req.style}\n篇幅要求：{req.length}\n自动添加话题/标签：{req.auto_tags}\n要求结构清晰，引入痛点/行动号召：{req.hit_elements}"
     
     # 优先使用前端传来的自定义提示词，否则 fallback 到默认
     active_prompt = req.system_prompt if req.system_prompt else SYSTEM_PROMPT

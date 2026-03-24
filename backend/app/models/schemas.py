@@ -24,6 +24,14 @@ class GeneratePostRequest(BaseModel):
     auto_tags: bool = True
     hit_elements: bool = True
     system_prompt: Optional[str] = None  # 用户自定义系统提示词（可选，留空则使用默认）
+    reference_context: Optional[str] = None
+
+class SearchContextRequest(BaseModel):
+    topic: str
+
+class SearchContextResponse(BaseModel):
+    context_string: str
+    references: List[dict]
 
 class GeneratePostResponse(BaseModel):
     predict_score: int
