@@ -11,7 +11,7 @@ services:
 
   xiaohongshu-mcp:
     build:
-      context: ./Skills
+      context: ./skills
       dockerfile: Dockerfile
     container_name: poster_ai_mcp
     restart: always

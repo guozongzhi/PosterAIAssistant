@@ -20,6 +20,6 @@ tmp_*/
 .cursor/
 
 # 运行时数据
-Skills/data/
-Skills/cookies.json
+skills/data/
+skills/cookies.json
 user_config/
