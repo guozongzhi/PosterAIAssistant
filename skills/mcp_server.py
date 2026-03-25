@@ -176,6 +176,10 @@ async def publish_content(req: PublishRequest):
         content_file = cf.name
         
     try:
+        # 小红书图文笔记必须包含至少一张图片
+        if not req.images:
+            return {"data": {"status": "发布失败", "error": "小红书图文笔记必须至少包含一张图片"}}
+            
         cmd_args = [
             "publish", 
             "--title-file", title_file,
@@ -183,9 +187,9 @@ async def publish_content(req: PublishRequest):
             "--headless"
         ]
         
-        if req.images:
-            cmd_args.append("--images")
-            cmd_args.extend(req.images)
+        cmd_args.append("--images")
+        cmd_args.extend(req.images)
+
             
         if req.tags:
             cmd_args.append("--tags")
