@@ -138,10 +138,17 @@ async def mock_inspire_feed(category: str = "全部"):
             
             normalized = []
             for item in raw_feeds:
-                note = item.get("noteCard", {})
+                # 兼容两种结构：嵌套 noteCard 或扁平结构
+                note = item.get("noteCard") or item
                 user = note.get("user", {})
                 interact = note.get("interactInfo", {})
-                cover = note.get("cover", {})
+                
+                # cover 可能是字典 {urlDefault: ...} 或直接的 URL 字符串
+                raw_cover = note.get("cover", "")
+                if isinstance(raw_cover, dict):
+                    cover_url = raw_cover.get("urlDefault", raw_cover.get("urlPre", ""))
+                else:
+                    cover_url = str(raw_cover) if raw_cover else ""
                 
                 liked_str = str(interact.get("likedCount", "0")).lower()
                 likes = 0
@@ -162,7 +169,7 @@ async def mock_inspire_feed(category: str = "全部"):
                     "feed_id": item.get("id", ""),
                     "xsec_token": item.get("xsecToken", ""),
                     "title": note.get("displayTitle", ""),
-                    "cover_url": cover.get("urlDefault", cover.get("urlPre", "")),
+                    "cover_url": cover_url,
                     "author_name": user.get("nickname", user.get("nickName", "")),
                     "author_avatar": user.get("avatar", ""),
                     "likes": likes,
