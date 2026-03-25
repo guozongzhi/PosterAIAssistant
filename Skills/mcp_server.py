@@ -22,8 +22,9 @@ class PublishRequest(BaseModel):
 class SearchRequest(BaseModel):
     keyword: str
 
-# 优先确保当前工作路径在/app
-os.chdir("/app")
+# 容器内切换工作目录
+if os.path.isdir("/app/scripts"):
+    os.chdir("/app")
 
 def run_cli(args: List[str]) -> dict:
     cmd = ["uv", "run", "python", "-u", "scripts/cli.py"] + args
@@ -72,10 +73,6 @@ def run_cli(args: List[str]) -> dict:
                 return json.loads(line)
         
         return json.loads(output)
-
-    except Exception as e:
-        logger.error(f"Failed to decode CLI output: {output}\nSTDERR: {result.stderr}\nError: {e}")
-        return {"error": f"Invalid JSON response: {str(e)}", "raw_output": output, "stderr": result.stderr}
 
     except Exception as e:
         logger.error(f"Failed to decode CLI output: {output}\nSTDERR: {result.stderr}\nError: {e}")
