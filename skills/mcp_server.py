@@ -98,6 +98,25 @@ async def get_login_qrcode():
     result = run_cli(["get-login-qrcode"])
     return {"data": result}
 
+@app.post("/api/v1/login/send-code")
+async def send_login_code(req: dict):
+    """发送手机验证码（第一步）。"""
+    phone = req.get("phone", "").strip()
+    if not phone:
+        return {"data": {"success": False, "error": "手机号不能为空"}}
+    result = run_cli(["send-code", "--phone", phone])
+    return {"data": result}
+
+@app.post("/api/v1/login/verify-code")
+async def verify_login_code(req: dict):
+    """提交验证码完成登录（第二步）。"""
+    code = req.get("code", "").strip()
+    if not code:
+        return {"data": {"success": False, "error": "验证码不能为空"}}
+    result = run_cli(["verify-code", "--code", code])
+    return {"data": result}
+
+
 @app.get("/api/v1/user/me")
 async def get_my_profile():
     # check-login is best indicator since skills CLI doesn't easily expose "me" unless user-profile requires user_id

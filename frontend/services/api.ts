@@ -95,6 +95,14 @@ export const MCPService = {
   /** 手动导入 Cookie */
   importCookies(cookieString: string): Promise<ApiResponse<any>> {
     return apiClient.post('/mcp/login/cookies', { cookie_string: cookieString })
+  },
+  /** 发送手机验证码（登录第一步） */
+  sendCode(phone: string): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/login/send-code', { phone })
+  },
+  /** 提交验证码完成登录（登录第二步） */
+  verifyCode(code: string): Promise<ApiResponse<any>> {
+    return apiClient.post('/mcp/login/verify-code', { code })
   }
 }
 

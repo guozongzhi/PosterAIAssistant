@@ -106,6 +106,60 @@ async def import_cookies(body: dict):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.post("/login/send-code", response_model=BaseResponse)
+async def send_login_code(body: dict):
+    """
+    发送手机验证码（登录第一步）。
+    接收 { "phone": "13800138000" }
+    """
+    import httpx
+    phone = body.get("phone", "").strip()
+    if not phone:
+        raise HTTPException(status_code=400, detail="手机号不能为空")
+    
+    base_url = settings.XHS_MCP_URL.replace("/mcp", "").rstrip("/")
+    url = f"{base_url}/api/v1/login/send-code"
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(url, json={"phone": phone}, timeout=30.0)
+            data = resp.json()
+            return BaseResponse(data=data.get("data"))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/login/verify-code", response_model=BaseResponse)
+async def verify_login_code(body: dict):
+    """
+    提交验证码完成登录（登录第二步）。
+    接收 { "code": "123456" }
+    """
+    import httpx
+    code = body.get("code", "").strip()
+    if not code:
+        raise HTTPException(status_code=400, detail="验证码不能为空")
+    
+    base_url = settings.XHS_MCP_URL.replace("/mcp", "").rstrip("/")
+    url = f"{base_url}/api/v1/login/verify-code"
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.post(url, json={"code": code}, timeout=30.0)
+            data = resp.json()
+            result = data.get("data", {})
+            
+            if result.get("success"):
+                return BaseResponse(data=result, message="登录成功")
+            else:
+                return BaseResponse(
+                    code=400,
+                    data=result, 
+                    message=result.get("error", "验证码校验失败")
+                )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/inspire-feed", response_model=BaseResponse)
 async def mock_inspire_feed(category: str = "全部"):
     """
