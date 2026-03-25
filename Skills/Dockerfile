@@ -1,37 +1,24 @@
-# ---- build stage ----
-FROM golang:1.24 AS builder
+FROM python:3.12-slim-bookworm
 
-WORKDIR /src
-# 配置 Go 模块代理（国内加速）
-ENV GOPROXY=https://goproxy.cn,direct
-ENV GOSUMDB=sum.golang.google.cn
-
-COPY go.mod go.sum ./
-RUN go mod download
-
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/mcp_server .
-
-# ---- run stage ----
-# 使用 Debian 以获得更稳定的 Chromium 支持（避免 Ubuntu 的 snap 问题）
-FROM debian:bookworm-slim
-
-# 时区
+# 配置时区
 ENV TZ=Asia/Shanghai
-RUN apt-get update && apt-get install -y locales tzdata && \
-    ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# 设置环境变量，确保 Python 脚本日志实时打印并且支持 UTF-8
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONUTF8=1
+# 将 accounts.json 和 chrome-profile 持久化写到外挂配置目录
+ENV HOME=/app/user_config
 
 WORKDIR /app
 
-# 1. 安装基础工具
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    wget \
-    gnupg \
-    && rm -rf /var/lib/apt/lists/*
+# 换国内源加速 apt-get
+RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources
+RUN sed -i 's/security.debian.org/mirrors.aliyun.com\/debian-security/g' /etc/apt/sources.list.d/debian.sources
 
-# 2. 安装 Chromium 及运行时依赖
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# 安装必要的系统库、中文字体以及 Chromium
+RUN apt-get update --fix-missing || apt-get update --fix-missing
+RUN apt-get install -y --fix-missing --no-install-recommends \
     chromium \
     fonts-liberation \
     fonts-noto-cjk \
@@ -51,15 +38,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /out/mcp_server .
+# 安装轻量级包管理器 uv
+RUN pip install uv
 
-# 3. 创建数据与图片目录
-RUN mkdir -p /app/data /app/images && chmod 777 /app/images
+# 拷贝依赖配置
+COPY pyproject.toml .
 
-# 4. 设置 Chromium 路径（go-rod 自动识别）
-ENV ROD_BROWSER_BIN=/usr/bin/chromium
+# 同步依赖 (排除开发包即可, 如果没有 lock 会自动 install)
+RUN uv sync --no-dev
 
-VOLUME ["/app/data"]
+# FastAPI 及 web 库配置入环境
+RUN uv add fastapi uvicorn pydantic
+
+# 拷贝全量代码
+COPY . /app
+
 EXPOSE 18060
 
-CMD ["./mcp_server"]
+# 启动包裹的 mcp server
+CMD ["uv", "run", "python", "mcp_server.py"]
