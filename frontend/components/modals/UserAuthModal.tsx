@@ -211,7 +211,7 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
         onClick={handleClose}
       />
       
-      <div className="relative w-full max-w-[540px] bg-white rounded-[32px] shadow-2xl shadow-black/10 overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col border border-white">
+      <div className="relative w-full max-w-[540px] max-h-[90vh] bg-white rounded-[24px] shadow-2xl shadow-black/10 animate-in zoom-in-95 duration-300 flex flex-col border border-white overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-platform/40 via-platform to-platform/40" />
         
         <button
@@ -221,15 +221,15 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="p-10 pb-6">
+        <div className="p-8 pb-6 overflow-y-auto custom-scrollbar">
           <header className="mb-6">
-            <div className="flex items-center gap-4 mb-2">
-              <div className="w-12 h-12 rounded-2xl bg-platform/10 flex items-center justify-center text-platform shadow-sm">
-                <ShieldCheck className="w-6 h-6" />
+            <div className="flex items-center gap-3 mb-1.5">
+              <div className="w-10 h-10 rounded-xl bg-platform/10 flex items-center justify-center text-platform shadow-sm">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-              <h2 className="text-[22px] font-bold text-text-main tracking-tight">建立自动化信道</h2>
+              <h2 className="text-[20px] font-bold text-text-main tracking-tight">建立自动化信道</h2>
             </div>
-            <p className="text-[13px] text-text-muted">连接成功后，Poster AI 将获得在您本地执行发布任务的授权。</p>
+            <p className="text-[12px] text-text-muted">连接成功后，Poster AI 将获得在您本地执行发布任务的授权。</p>
           </header>
 
           <div className="flex items-center gap-2 p-1 bg-bg-secondary/50 rounded-xl mb-6">
@@ -255,7 +255,7 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
             </button>
           </div>
 
-          <div className="min-h-[160px]">
+          <div className="min-h-[140px]">
             {activeTab === 'phone' ? (
               <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
                 <div className="relative group">
@@ -371,11 +371,11 @@ export function UserAuthModal({ isOpen, onClose }: UserAuthModalProps) {
             </button>
           </div>
           
-          <div className="mt-6 p-4 rounded-2xl bg-orange-50/50 border border-orange-100 flex items-start gap-3">
-            <AlertCircle className="w-4 h-4 text-orange-500 mt-0.5 shrink-0" />
-            <div className="text-[11px] text-orange-800 leading-relaxed font-medium">
-              <span className="font-bold block mb-0.5">安全与持久化提示</span>
-              您的 Session 令牌将以加密形式持久化在服务端。如果不再使用本工具，建议及时点击侧边栏的注销按钮以确保账号安全。
+          <div className="mt-4 p-3 rounded-xl bg-orange-50/50 border border-orange-100 flex items-start gap-2.5">
+            <AlertCircle className="w-3.5 h-3.5 text-orange-500 mt-0.5 shrink-0" />
+            <div className="text-[10.5px] text-orange-800 leading-relaxed font-medium">
+              <span className="font-bold">安全提示：</span>
+              Session 令牌以加密形式持久化在服务端，不再使用时请点击侧边栏注销。
             </div>
           </div>
         </div>
