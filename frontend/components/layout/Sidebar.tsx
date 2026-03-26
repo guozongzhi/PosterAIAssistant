@@ -32,7 +32,7 @@ const NAV_ITEMS: { id: string; label: string; icon: React.ReactNode; group: 'dis
 ]
 
 export function Sidebar() {
-  const { currentView, setCurrentView, currentPlatform, setCurrentPlatform } = useAppStore()
+  const { currentView, setCurrentView, currentPlatform, setCurrentPlatform, updateAccount } = useAppStore()
   const { theme, setTheme } = useTheme()
   const [showPlatforms, setShowPlatforms] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -259,9 +259,16 @@ export function Sidebar() {
             </div>
             {!isCollapsed && isConnected && (
               <div 
-                onClick={(e) => {
+                onClick={async (e) => {
                   e.stopPropagation();
-                  setCurrentView('settings');
+                  if (!confirm('确定要退出当前小红书账号吗？')) return;
+                  try {
+                    const { MCPService } = await import('@/services/api');
+                    MCPService.logout().catch(err => console.error('Logout API Error:', err));
+                    updateAccount('xiaohongshu', null);
+                  } catch (err) {
+                    console.error('Logout error:', err);
+                  }
                 }}
                 className="p-1 hover:bg-black/5 rounded-md transition-colors"
                 title="退出并重置"

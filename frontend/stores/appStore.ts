@@ -201,20 +201,25 @@ export const useAppStore = create<AppState>()(
         try {
           const { MCPService } = await import('@/services/api')
           const res: any = await MCPService.getMyProfile()
-          if (res.code === 200 && res.data) {
+          // 必须显式检查 isConnected/logged_in 字段，而非仅凭 res.data 的 truthiness
+          // 因为后端未登录时也会返回 200 + {isConnected: false}
+          const data = res.data
+          const isActuallyConnected = data && (data.isConnected === true || data.logged_in === true)
+          
+          if (res.code === 200 && isActuallyConnected) {
             updateAccount(currentPlatform, {
-              nickname: res.data.nickname || res.data.user_id,
-              avatar: res.data.avatar,
+              nickname: data.nickname || data.user_id,
+              avatar: data.avatar,
               isConnected: true,
-              details: res.data
+              details: data
             })
           } else {
-            // 如果后端返回非 200 或无数据，说明连接失效
-            updateAccount(currentPlatform, { isConnected: false })
+            // 后端明确返回未登录或无有效数据
+            updateAccount(currentPlatform, null)
           }
         } catch (err) {
           console.warn('检查用户状态失败:', err)
-          updateAccount(currentPlatform, { isConnected: false })
+          updateAccount(currentPlatform, null)
         }
       },
     }),
