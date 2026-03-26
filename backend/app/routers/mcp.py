@@ -124,7 +124,23 @@ async def send_login_code(body: dict):
         async with httpx.AsyncClient() as client:
             resp = await client.post(url, json={"phone": phone}, timeout=30.0)
             data = resp.json()
-            return BaseResponse(data=data.get("data"))
+            result = data.get("data", {})
+            
+            # CLI send-code 成功时返回 {status: "code_sent", ...}
+            # 已登录时返回 {logged_in: true, ...}
+            is_ok = (
+                result.get("status") == "code_sent" or 
+                result.get("logged_in") == True or
+                result.get("success") == True
+            )
+            if is_ok:
+                return BaseResponse(data=result, message=result.get("message", "验证码已发送"))
+            else:
+                return BaseResponse(
+                    code=400,
+                    data=result,
+                    message=result.get("error", result.get("message", "发送验证码失败"))
+                )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -148,13 +164,18 @@ async def verify_login_code(body: dict):
             data = resp.json()
             result = data.get("data", {})
             
-            if result.get("success"):
+            # CLI verify-code 成功时返回 {logged_in: true, message: "登录成功"}
+            is_ok = (
+                result.get("logged_in") == True or
+                result.get("success") == True
+            )
+            if is_ok:
                 return BaseResponse(data=result, message="登录成功")
             else:
                 return BaseResponse(
                     code=400,
                     data=result, 
-                    message=result.get("error", "验证码校验失败")
+                    message=result.get("error", result.get("message", "验证码校验失败"))
                 )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
