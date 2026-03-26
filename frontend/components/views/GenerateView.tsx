@@ -140,7 +140,7 @@ export function GenerateView() {
       const timestamp = new Date().getTime()
       const newImages = Array.from({ length: 4 }).map((_, i) => ({
         url: `https://loremflickr.com/400/500/${cleanTag}?lock=${timestamp + (i * 123) + Math.floor(Math.random() * 1000)}`,
-        selected: true
+        selected: false
       }))
       setRecommendedImages(prev => {
         // 保留用户已上传的本地图片

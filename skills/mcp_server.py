@@ -26,7 +26,7 @@ class SearchRequest(BaseModel):
 if os.path.isdir("/app/scripts"):
     os.chdir("/app")
 
-def run_cli(args: List[str]) -> dict:
+def run_cli(args: List[str], timeout: int = 60) -> dict:
     cmd = ["uv", "run", "python", "-u", "scripts/cli.py"] + args
     logger.info(f"Executing: {' '.join(cmd)}")
     
@@ -40,7 +40,7 @@ def run_cli(args: List[str]) -> dict:
             capture_output=True,
             text=True,
             env=env,
-            timeout=60
+            timeout=timeout
         )
     except subprocess.TimeoutExpired:
         logger.error(f"CLI command timed out: {' '.join(cmd)}")
@@ -201,7 +201,8 @@ async def publish_content(req: PublishRequest):
         if req.is_original:
             cmd_args.append("--original")
             
-        result = run_cli(cmd_args)
+        # 发布操作涉及下载图片、启动浏览器、填充表单等，需要更长的时间，给 180 秒
+        result = run_cli(cmd_args, timeout=180)
         
         if "error" in result or not result.get("success"):
             err_msg = result.get("error") or result.get("message") or "Unknown error"
