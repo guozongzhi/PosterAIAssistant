@@ -20,7 +20,6 @@ from .selectors import (
     FILE_INPUT,
     PUBLISH_BUTTON,
     TITLE_INPUT,
-    UPLOAD_INPUT,
 )
 from .types import PublishVideoContent
 
@@ -95,8 +94,7 @@ def _upload_video(page: Page, video_path: str) -> None:
         raise PublishError(f"视频文件不存在: {video_path}")
 
     # 查找上传输入框
-    selector = UPLOAD_INPUT if page.has_element(UPLOAD_INPUT) else FILE_INPUT
-    page.set_file_input(selector, [video_path])
+    page.set_file_input(FILE_INPUT, [video_path])
 
     # 等待发布按钮可点击（视频处理完成）
     _wait_for_publish_button_clickable(page)

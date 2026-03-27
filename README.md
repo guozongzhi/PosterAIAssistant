@@ -185,6 +185,9 @@ cd tmp_xiaohongshu_mcp && ./xiaohongshu-login-darwin-arm64 && ./xiaohongshu-mcp-
 | `OPENAI_API_KEY` | OpenAI API 密钥 (Whisper/DALL-E) | `sk-xxxxx` |
 | `XHS_MCP_URL` | 小红书 MCP 服务地址 | `http://localhost:18060/mcp` |
 | `REDIS_URL` | Redis 连接地址 | `redis://localhost:6379/0` |
+| `XHS_EXTERNAL_CHROME` | 是否开启外部无痕寄生发文模式（抗风控增强） | `true` |
+| `CHROME_CDP_HOST` | 外部 Chrome 所在 Host（Docker桥接需用 host.docker.internal） | `host.docker.internal` |
+| `CHROME_CDP_PORT` | 外部 Chrome 开启的 Debug 端口 | `9222` |
 
 ## 📜 License
 

@@ -591,21 +591,25 @@ class Browser:
     def _setup_page(self, page: Page) -> Page:
         """为 Page 对象注入 stealth、UA、viewport，并启用必要的 CDP domain。"""
         import contextlib
+        import os
+        
+        is_external = str(os.getenv("XHS_EXTERNAL_CHROME", "")).lower() in ("1", "true", "yes")
 
-        page.inject_stealth()
-        page._send_session(
-            "Emulation.setUserAgentOverride",
-            build_ua_override(self._chrome_version),
-        )
-        page._send_session(
-            "Emulation.setDeviceMetricsOverride",
-            {
-                "width": random.randint(1366, 1920),
-                "height": random.randint(768, 1080),
-                "deviceScaleFactor": 1,
-                "mobile": False,
-            },
-        )
+        if not is_external:
+            page.inject_stealth()
+            page._send_session(
+                "Emulation.setUserAgentOverride",
+                build_ua_override(self._chrome_version),
+            )
+            page._send_session(
+                "Emulation.setDeviceMetricsOverride",
+                {
+                    "width": random.randint(1366, 1920),
+                    "height": random.randint(768, 1080),
+                    "deviceScaleFactor": 1,
+                    "mobile": False,
+                },
+            )
         for perm in ("geolocation", "notifications", "midi", "camera", "microphone"):
             with contextlib.suppress(CDPError):
                 assert self._cdp is not None

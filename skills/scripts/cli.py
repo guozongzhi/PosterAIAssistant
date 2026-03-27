@@ -1049,8 +1049,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # 全局选项
-    parser.add_argument("--host", default="127.0.0.1", help="Chrome 调试主机 (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=9222, help="Chrome 调试端口 (default: 9222)")
+    parser.add_argument("--host", default=os.getenv("CHROME_CDP_HOST", "127.0.0.1"), help="Chrome 调试主机 (default: from env or 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=int(os.getenv("CHROME_CDP_PORT", "9222")), help="Chrome 调试端口 (default: from env or 9222)")
     parser.add_argument("--account", default="", help="账号名称")
 
     subparsers = parser.add_subparsers(dest="command", required=True)

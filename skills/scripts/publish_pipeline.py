@@ -43,6 +43,21 @@ def run_publish_pipeline(
     if title_len > 20:
         return {"success": False, "error": f"标题长度超限: {title_len}/20"}
 
+    # 封印机制：防止脚本死循环极速发文（5分钟冷却）
+    import os, time
+    config_dir = "/app/user_config/.xhs" if os.path.exists("/app/user_config") else os.path.expanduser("~/.xhs")
+    history_file = os.path.join(config_dir, "publish_history.json")
+    if os.path.exists(history_file):
+        with open(history_file, "r") as f:
+            try:
+                history = json.load(f)
+                last_time = history.get(account, 0)
+                if time.time() - last_time < 300: # 5分钟 = 300秒
+                    logger.warning(f"账号 {account} 触发发文冷却限制（5分钟内只能发1篇）")
+                    return {"success": False, "error": "触发发文冷却限制，请5分钟后再试"}
+            except Exception:
+                pass
+
     # 处理图片（下载 URL / 验证本地路径）
     local_images: list[str] = []
     if images:
@@ -50,7 +65,11 @@ def run_publish_pipeline(
         if not local_images:
             return {"success": False, "error": "没有有效的图片"}
 
-    # 连接浏览器
+    # 连接浏览器前先确保 Chrome 已启动（如果未启动则拉起）
+    from chrome_launcher import ensure_chrome
+    if not ensure_chrome(port=port, headless=headless):
+        return {"success": False, "error": f"未能启动或连接 Chrome (port={port})"}
+
     browser = Browser(host=host, port=port)
     browser.connect()
 
@@ -108,6 +127,19 @@ def run_publish_pipeline(
                         visibility=visibility,
                     ),
                 )
+
+            # 记录成功发文时间戳用于冷却
+            try:
+                os.makedirs(config_dir, exist_ok=True)
+                hist = {}
+                if os.path.exists(history_file):
+                    with open(history_file, "r") as f:
+                        hist = json.load(f)
+                hist[account] = time.time()
+                with open(history_file, "w") as f:
+                    json.dump(hist, f)
+            except Exception as e:
+                logger.warning(f"记录冷却时间失败: {e}")
 
             return {
                 "success": True,

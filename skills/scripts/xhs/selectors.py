@@ -44,7 +44,7 @@ COLLECT_BUTTON = ".interact-container .left .reds-icon.collect-icon"
 # ========== 发布页 ==========
 UPLOAD_CONTENT = "div.upload-content"
 CREATOR_TAB = "div.creator-tab"
-UPLOAD_INPUT = ".upload-input"
+# UPLOAD_INPUT 已经被废弃，现仅使用 input[type=file]
 FILE_INPUT = 'input[type="file"]'
 TITLE_INPUT = "div.d-input input"
 CONTENT_EDITOR = "div.ql-editor"

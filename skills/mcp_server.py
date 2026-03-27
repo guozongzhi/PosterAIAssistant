@@ -194,9 +194,12 @@ async def publish_content(req: PublishRequest):
         cmd_args = [
             "publish", 
             "--title-file", title_file,
-            "--content-file", content_file,
-            "--headless"
+            "--content-file", content_file
         ]
+        
+        # 外部寄生模式不允许设定为 headless
+        if os.getenv("XHS_EXTERNAL_CHROME", "").lower() not in ("1", "true", "yes"):
+            cmd_args.append("--headless")
         
         cmd_args.append("--images")
         cmd_args.extend(req.images)

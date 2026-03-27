@@ -8,6 +8,7 @@ import random
 import re
 import time
 
+import base64
 from .cdp import Page
 from .errors import ContentTooLongError, PublishError, TitleTooLongError, UploadTimeoutError
 from .selectors import (
@@ -27,7 +28,6 @@ from .selectors import (
     TITLE_INPUT,
     TITLE_MAX_SUFFIX,
     UPLOAD_CONTENT,
-    UPLOAD_INPUT,
     VISIBILITY_DROPDOWN,
     VISIBILITY_OPTIONS,
 )
@@ -81,7 +81,6 @@ def fill_publish_form(page: Page, content: PublishImageContent) -> None:
 
 def click_publish_button(page: Page) -> None:
     """点击发布按钮并等待成功跳转或提示。"""
-    import json
     # 策略 1: 使用 CSS 选择器触发物理 CDP 点击
     if page.has_element(PUBLISH_BUTTON):
         try:
@@ -184,7 +183,10 @@ def click_publish_button(page: Page) -> None:
     """)
     if is_btn_active:
          import os
-         debug_dir = "/app/user_config/debug"
+         if os.path.exists("/app/user_config"):
+             debug_dir = "/app/user_config/debug"
+         else:
+             debug_dir = os.path.expanduser("~/.xhs/debug")
          os.makedirs(debug_dir, exist_ok=True)
          try:
              html = page.evaluate("document.documentElement.outerHTML")
@@ -293,15 +295,69 @@ def _remove_pop_cover(page: Page) -> None:
 
 def _upload_images(page: Page, image_paths: list[str]) -> None:
     import os
+    import mimetypes
     valid_paths = [p for p in image_paths if os.path.exists(p)]
     if not valid_paths:
         raise PublishError("没有有效的图片文件")
+
+    setup_ok = page.evaluate("""
+        (() => {
+            const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
+            const input = inputs.find(el => {
+                const accept = el.getAttribute('accept') || '';
+                return accept.includes('image') || accept.includes('.jpg') || accept.includes('.png');
+            });
+            if (!input) return false;
+            window.__xhs_dt = new DataTransfer();
+            window.__xhs_upload_input = input;
+            return true;
+        })()
+    """)
+    if not setup_ok:
+        raise PublishError("未找到支持图片的上传控件")
+
+    logger.info("开始使用 DataTransfer 逐张注入上传 %d 张图片", len(valid_paths))
+    
     for i, path in enumerate(valid_paths):
-        selector = UPLOAD_INPUT if i == 0 else FILE_INPUT
-        logger.info("上传第 %d 张图片: %s", i + 1, path)
-        page.set_file_input(selector, [path])
-        _wait_for_upload_complete(page, i + 1)
-        time.sleep(1)
+        with open(path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("utf-8")
+        name = os.path.basename(path)
+        mime_type = mimetypes.guess_type(path)[0] or "image/jpeg"
+        
+        ok = page.evaluate(f"""
+            (() => {{
+                try {{
+                    const binary = atob({json.dumps(b64)});
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                    const blob = new Blob([bytes], {{ type: {json.dumps(mime_type)} }});
+                    window.__xhs_dt.items.add(new File([blob], {json.dumps(name)}, {{ type: {json.dumps(mime_type)} }}));
+                    return true;
+                }} catch (e) {{
+                    return false;
+                }}
+            }})()
+        """)
+        if not ok:
+            raise PublishError(f"图片文件 {{name}} 解析注入失败")
+
+    trigger_ok = page.evaluate("""
+        (() => {
+            if (!window.__xhs_upload_input || !window.__xhs_dt) return false;
+            const input = window.__xhs_upload_input;
+            Object.defineProperty(input, 'files', { value: window.__xhs_dt.files, writable: false });
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            delete window.__xhs_dt;
+            delete window.__xhs_upload_input;
+            return true;
+        })()
+    """)
+    if not trigger_ok:
+        raise PublishError("最终触发上传事件失败")
+        
+    _wait_for_upload_complete(page, len(valid_paths))
+    time.sleep(1)
 
 
 def _wait_for_upload_complete(page: Page, expected_count: int) -> None:
@@ -350,23 +406,50 @@ def _extract_hashtags_from_content(content: str, tags: list[str]) -> tuple[str, 
     return content, list(tags)
 
 
+def fill_text_via_clipboard(page: Page, selector: str, text: str) -> None:
+    success = page.evaluate(f"""
+        (() => {{
+            const el = document.querySelector({json.dumps(selector)});
+            if (!el) return false;
+            el.focus();
+            if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {{
+                el.value = '';
+                document.execCommand('selectAll', false);
+                document.execCommand('insertText', false, {json.dumps(text)});
+                el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            }} else {{
+                el.textContent = '';
+                document.execCommand('selectAll', false);
+                document.execCommand('insertText', false, {json.dumps(text)});
+                el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+            }}
+            return true;
+        }})()
+    """)
+    if not success:
+        raise PublishError(f"未找到输入框元素或注入失败: {{selector}}")
+
 def _fill_publish_form(page, title, content, tags, schedule_time, is_original, visibility) -> None:
     content, tags = _extract_hashtags_from_content(content, tags)
     from title_utils import calc_title_length
     title_len = calc_title_length(title)
     if title_len > 20:
         raise TitleTooLongError(str(title_len), "20")
-    page.input_text(TITLE_INPUT, title)
-    time.sleep(0.5)
+    
+    from .human import sleep_random
+    fill_text_via_clipboard(page, TITLE_INPUT, title)
+    sleep_random(500, 1000)
     _check_title_max_length(page)
-    time.sleep(1)
+    sleep_random(1000, 1500)
     content_selector = _find_content_element(page)
-    page.input_content_editable(content_selector, content)
-    time.sleep(1)
-    page.click_element(TITLE_INPUT)
+    
+    fill_text_via_clipboard(page, content_selector, content)
+    sleep_random(1000, 1500)
+    page.evaluate(f"document.querySelector({json.dumps(TITLE_INPUT)})?.click()")
     if tags:
         _input_tags(page, content_selector, tags)
-    time.sleep(1)
+    sleep_random(800, 1200)
     _check_content_max_length(page)
     if schedule_time:
         _set_schedule_publish(page, schedule_time)
@@ -424,12 +507,24 @@ def _check_content_max_length(page: Page) -> None:
 
 def _input_tags(page: Page, content_selector: str, tags: list[str]) -> None:
     time.sleep(1)
-    page.click_element(content_selector)
-    time.sleep(0.3)
-    for _ in range(20):
-        page.press_key("ArrowDown")
-    page.press_key("Enter")
-    page.press_key("Enter")
+    # 彻底弃用物理按键 ArrowDown 的落后做法
+    page.evaluate(f"""
+        (() => {{
+            const el = document.querySelector({json.dumps(content_selector)});
+            if (!el) return;
+            el.focus();
+            // 移动光标到末尾
+            if (typeof window.getSelection !== 'undefined' && typeof document.createRange !== 'undefined') {{
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                range.collapse(false);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }}
+            document.execCommand('insertText', false, '\\n\\n');
+        }})()
+    """)
     time.sleep(1)
     for tag in tags:
         tag = tag.lstrip("#")
@@ -437,11 +532,16 @@ def _input_tags(page: Page, content_selector: str, tags: list[str]) -> None:
 
 
 def _input_single_tag(page: Page, content_selector: str, tag: str) -> None:
-    page.type_text("#", delay_ms=0)
-    time.sleep(0.3)
-    for char in tag:
-        page.type_text(char, delay_ms=0)
-        time.sleep(random.uniform(0.05, 0.12))
+    full_tag = "#" + tag
+    page.evaluate(f"""
+        (() => {{
+            const el = document.querySelector({json.dumps(content_selector)});
+            if (!el) return;
+            el.focus();
+            document.execCommand('insertText', false, {json.dumps(full_tag)});
+            el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+        }})()
+    """)
     deadline = time.monotonic() + 3.0
     clicked = False
     while time.monotonic() < deadline:
@@ -453,7 +553,7 @@ def _input_single_tag(page: Page, content_selector: str, tag: str) -> None:
                 clicked = True
                 break
     if not clicked:
-        page.type_text(" ", delay_ms=0)
+        page.evaluate("document.execCommand('insertText', false, ' ');")
     time.sleep(0.8)
 
 
@@ -464,11 +564,11 @@ def _set_schedule_publish(page: Page, schedule_time: str) -> None:
     except ValueError as e:
         raise PublishError(f"定时发布时间格式错误: {e}") from e
     page.click_element(SCHEDULE_SWITCH)
-    time.sleep(0.8)
+    from .human import sleep_random
+    sleep_random(800, 1200)
     datetime_str = dt.strftime("%Y-%m-%d %H:%M")
-    page.select_all_text(DATETIME_INPUT)
-    page.input_text(DATETIME_INPUT, datetime_str)
-    time.sleep(0.5)
+    fill_text_via_clipboard(page, DATETIME_INPUT, datetime_str)
+    sleep_random(500, 800)
 
 
 def _set_visibility(page: Page, visibility: str) -> None:

@@ -23,6 +23,9 @@ services:
       - "18060:18060"
     environment:
       - COOKIES_PATH=/app/user_config/cookies.json
+      - XHS_EXTERNAL_CHROME=true
+      - CHROME_CDP_HOST=host.docker.internal
+      - CHROME_CDP_PORT=9222
     volumes:
       - ./user_config:/app/user_config
     depends_on:

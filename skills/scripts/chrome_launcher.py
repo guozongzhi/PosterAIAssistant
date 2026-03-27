@@ -152,7 +152,6 @@ def launch_chrome(
     args = [
         chrome_bin,
         f"--remote-debugging-port={port}",
-        "--remote-debugging-address=0.0.0.0",
         f"--user-data-dir={user_data_dir}",
         "--no-sandbox",
         "--disable-setuid-sandbox",
@@ -161,6 +160,11 @@ def launch_chrome(
         "--disable-software-rasterizer",
         *STEALTH_ARGS,
     ]
+    
+    if os.path.exists("/app/user_config"):
+        args.append("--remote-debugging-address=0.0.0.0")
+    else:
+        args.append("--remote-debugging-address=127.0.0.1")
 
     if headless:
         args.append("--headless=new")
@@ -186,6 +190,11 @@ def launch_chrome(
 
 def close_chrome(process: subprocess.Popen) -> None:
     """关闭 Chrome 进程。"""
+    is_external = str(os.getenv("XHS_EXTERNAL_CHROME", "")).lower() in ("1", "true", "yes")
+    if is_external:
+        logger.info("外部调试模式 (XHS_EXTERNAL_CHROME=true)，跳过关闭 Chrome。")
+        return
+
     if process.poll() is not None:
         return
 
@@ -207,6 +216,11 @@ def kill_chrome(port: int = DEFAULT_PORT) -> None:
     Args:
         port: Chrome 调试端口。
     """
+    is_external = str(os.getenv("XHS_EXTERNAL_CHROME", "")).lower() in ("1", "true", "yes")
+    if is_external:
+        logger.info("外部调试模式 (XHS_EXTERNAL_CHROME=true)，为保护用户浏览器，跳过 kill_chrome 操作。")
+        return
+
     global _chrome_process
 
     # 策略1: 通过 CDP 关闭
