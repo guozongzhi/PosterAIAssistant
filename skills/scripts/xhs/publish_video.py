@@ -15,6 +15,7 @@ from .publish import (
     _navigate_to_publish_page,
     _set_schedule_publish,
     _set_visibility,
+    fill_text_via_clipboard,
 )
 from .selectors import (
     FILE_INPUT,
@@ -137,22 +138,25 @@ def _fill_publish_video_form(
     schedule_time: str | None,
     visibility: str,
 ) -> None:
-    """填写视频表单（不点击发布）。"""
-    # 标题
-    page.input_text(TITLE_INPUT, title)
-    time.sleep(1)
+    """填写视频发布表单内容（全流程原生剪贴板注入，无键盘事件触发）。"""
+    from .human import sleep_random
+    
+    # 无痕注入标题
+    fill_text_via_clipboard(page, TITLE_INPUT, title)
+    sleep_random(500, 1000)
 
-    # 正文 + 标签
+    # 寻找正文输入框并注入正文内容
     content_selector = _find_content_element(page)
-    page.input_content_editable(content_selector, content)
+    fill_text_via_clipboard(page, content_selector, content)
+    sleep_random(1000, 1500)
 
-    # 回点标题
-    time.sleep(1)
-    page.click_element(TITLE_INPUT)
+    # 点击并聚焦回标题区，触发 React 表单状态更新
+    page.evaluate(f"document.querySelector({_js_str(TITLE_INPUT)})?.click()")
+    sleep_random(500, 800)
 
     if tags:
         _input_tags(page, content_selector, tags)
-    time.sleep(1)
+    sleep_random(800, 1200)
 
     # 定时发布
     if schedule_time:
@@ -161,7 +165,7 @@ def _fill_publish_video_form(
     # 可见范围
     _set_visibility(page, visibility)
 
-    logger.info("视频表单填写完成，等待确认发布")
+    logger.info("视频表单底层无痕注入已完成，等待确认发布")
 
 
 def _js_str(s: str) -> str:
