@@ -42,6 +42,11 @@ def run_cli(args: List[str], timeout: int = 60) -> dict:
             env=env,
             timeout=timeout
         )
+        if result.stdout:
+            logger.info(f"CLI STDOUT: {result.stdout.strip()}")
+        if result.stderr:
+            logger.warning(f"CLI STDERR: {result.stderr.strip()}")
+            
     except subprocess.TimeoutExpired:
         logger.error(f"CLI command timed out: {' '.join(cmd)}")
         return {"error": "CLI command timed out", "cmd": ' '.join(cmd)}
@@ -76,7 +81,13 @@ def run_cli(args: List[str], timeout: int = 60) -> dict:
 
     except Exception as e:
         logger.error(f"Failed to decode CLI output: {output}\nSTDERR: {result.stderr}\nError: {e}")
-        return {"error": f"Invalid JSON response: {str(e)}", "raw_output": output, "stderr": result.stderr}
+        python_error = ""
+        if result.stderr:
+            for line in reversed(result.stderr.strip().splitlines()):
+                if line.strip():
+                    python_error = line.strip()
+                    break
+        return {"error": python_error or f"Invalid JSON response: {str(e)}", "raw_output": output, "stderr": result.stderr}
 
 @app.post("/api/v1/feeds/search")
 async def search_feeds(req: SearchRequest):
