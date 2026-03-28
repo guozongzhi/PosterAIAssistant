@@ -605,7 +605,7 @@ export function SettingsView() {
                     <ShieldCheck className="w-3.5 h-3.5 text-green-500" />
                     安全性保证
                   </h5>
-                  <p className="text-[10.5px] text-text-muted leading-relaxed italic">所有的 Session 文件均本地加密存储在 Docker 挂载目录中，我们绝不会将其长传至第三方云服务器。</p>
+                  <p className="text-[10.5px] text-text-muted leading-relaxed italic">所有的 Session 文件均本地加密存储在用户主目录中，我们绝不会将其上传至第三方云服务器。</p>
                </div>
                <div className="p-4 rounded-xl bg-bg-main/40 border border-border/40">
                   <h5 className="text-[11px] font-bold text-text-secondary uppercase mb-2">发布声明引导</h5>

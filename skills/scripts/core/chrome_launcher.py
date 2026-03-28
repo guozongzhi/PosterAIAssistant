@@ -58,10 +58,7 @@ _CHROME_PATHS: dict[str, list[str]] = {
 
 
 def _get_default_data_dir() -> str:
-    """返回默认 Chrome Profile 目录路径（优先使用容器内持久化路径）。"""
-    # 如果在 Docker 容器内，使用挂载的持久化卷
-    if os.path.exists("/app/user_config"):
-        return "/app/user_config/.xhs/chrome-profile"
+    """返回默认 Chrome Profile 目录路径。"""
     return str(Path.home() / ".xhs" / "chrome-profile")
 
 
@@ -153,7 +150,7 @@ def launch_chrome(
     if not user_data_dir:
         user_data_dir = _get_default_data_dir()
 
-    # 重大修正：解决 Docker 挂载卷中 SingletonLock 导致 Chrome 无法启动的问题
+    # 清理残留锁文件（非正常退出后可能存在）
     if os.path.isdir(user_data_dir):
         for lock_file in ["SingletonLock", "SingletonSocket", "SingletonCookie"]:
             lock_path = os.path.join(user_data_dir, lock_file)
@@ -166,18 +163,13 @@ def launch_chrome(
         chrome_bin,
         f"--remote-debugging-port={port}",
         f"--user-data-dir={user_data_dir}",
-        "--no-sandbox",
-        "--disable-setuid-sandbox",
-        "--disable-dev-shm-usage",
-        "--disable-gpu",
-        "--disable-software-rasterizer",
+        "--remote-debugging-address=127.0.0.1",
+        # GPU 硬件加速（macOS Metal / Linux OpenGL）
+        "--enable-gpu-rasterization",
+        "--enable-zero-copy",
+        "--ignore-gpu-blocklist",
         *STEALTH_ARGS,
     ]
-    
-    if os.path.exists("/app/user_config"):
-        args.append("--remote-debugging-address=0.0.0.0")
-    else:
-        args.append("--remote-debugging-address=127.0.0.1")
 
     if headless:
         args.append("--headless=new")

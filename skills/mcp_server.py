@@ -106,7 +106,7 @@ async def check_login_status(platform: str):
 
 @app.get("/api/v1/{platform}/login/qrcode")
 async def get_login_qrcode(platform: str):
-    result = run_cli([platform, "get-login-qrcode"])
+    result = run_cli([platform, "get-qrcode"])
     return {"data": result}
 
 @app.post("/api/v1/{platform}/login/send-code")

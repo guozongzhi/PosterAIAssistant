@@ -577,7 +577,7 @@ class Browser:
         """构建 CDP HTTP 请求的 headers。
         
         Chrome 146+ 安全策略：Host header 必须是 IP 地址或 localhost，
-        否则返回 500。Docker 环境下通过 host.docker.internal 连接时需要伪装。
+        否则返回 500。非标准 host 连接时需要伪装。
         """
         if self.host not in ("127.0.0.1", "localhost", "::1"):
             return {"Host": f"127.0.0.1:{self.port}"}
@@ -591,7 +591,7 @@ class Browser:
         resp.raise_for_status()
         info = resp.json()
         ws_url = info["webSocketDebuggerUrl"]
-        # ws_url 中的 host 可能是 127.0.0.1，在 Docker 中需要替换为实际可达地址
+        # ws_url 中的 host 可能是 127.0.0.1，非本地连接时需要替换为实际可达地址
         if self.host not in ("127.0.0.1", "localhost", "::1"):
             ws_url = ws_url.replace("127.0.0.1", self.host).replace("localhost", self.host)
 

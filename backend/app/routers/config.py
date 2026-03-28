@@ -71,8 +71,9 @@ async def save_model_config(req: SaveModelRequest):
     import json
     import os
     
-    # 确保 user_config 目录存在
-    config_dir = os.path.join(os.getcwd(), "user_config")
+    # 保存到项目根目录的 user_config（而非 backend/user_config），与加载路径保持一致
+    config_dir = os.path.join(os.getcwd(), "..", "user_config")
+    config_dir = os.path.normpath(config_dir)
     if not os.path.exists(config_dir):
         os.makedirs(config_dir, exist_ok=True)
         
@@ -86,7 +87,7 @@ async def save_model_config(req: SaveModelRequest):
                 current_config = json.load(f)
             logger.info("已成功读取现有配置，共 %d 项", len(current_config))
         except Exception as e:
-            logger.error("读取现有配置 (/app/user_config/models.json) 失败: %s", str(e))
+            logger.error("读取现有配置 (models.json) 失败: %s", str(e))
 
     # 2. 准备更新项
     updates = {

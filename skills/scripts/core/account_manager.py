@@ -9,8 +9,8 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# 账号配置文件路径（优先使用容器内持久化路径）
-_CONFIG_DIR = Path("/app/user_config/.xhs") if os.path.exists("/app/user_config") else Path.home() / ".xhs"
+# 账号配置文件路径
+_CONFIG_DIR = Path.home() / ".xhs"
 _ACCOUNTS_FILE = _CONFIG_DIR / "accounts.json"
 
 # 命名账号端口起始值（默认账号使用 9222）

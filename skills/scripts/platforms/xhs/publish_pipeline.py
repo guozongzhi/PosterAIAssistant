@@ -45,7 +45,7 @@ def run_publish_pipeline(
 
     # 封印机制：防止脚本死循环极速发文（5分钟冷却）
     import os, time
-    config_dir = "/app/user_config/.xhs" if os.path.exists("/app/user_config") else os.path.expanduser("~/.xhs")
+    config_dir = os.path.expanduser("~/.xhs")
     history_file = os.path.join(config_dir, "publish_history.json")
     if os.path.exists(history_file):
         with open(history_file, "r") as f:

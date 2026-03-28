@@ -190,11 +190,12 @@ class Settings(BaseSettings):
 
     def _load_user_config(self):
         """从专用配置文件夹加载用户自定义模型设置"""
-        # 考虑到 Docker 与本地执行，尝试多个可能路径
+        # 尝试多个可能路径加载用户配置
+        # 优先加载项目根目录（前端保存时的写入位置），再 fallback 到 backend 子目录
         base_dir = os.getcwd()
         possible_paths = [
-            os.path.join(base_dir, "user_config", "models.json"),
             os.path.join(base_dir, "..", "user_config", "models.json"),
+            os.path.join(base_dir, "user_config", "models.json"),
         ]
         
         for config_path in possible_paths:

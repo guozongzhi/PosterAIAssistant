@@ -4,142 +4,100 @@
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${PROJECT_DIR}" || exit 1
 
-MODE="docker"
-
-for arg in "$@"; do
-    if [ "$arg" == "--local" ]; then
-        MODE="local"
-    fi
-done
-
 echo "======================================"
-if [ "$MODE" == "docker" ]; then
-    echo "🚀 开始启动 Poster AI 服务 (✨ 当前模式: Docker 容器集群 ✨)"
-    echo "💡 提示: 如果想在本地裸机（非 Docker）环境中运行，请执行 ./start.sh --local"
-    echo "======================================"
+echo "🚀 开始启动 Poster AI 服务 (✨ 当前模式: 非 Docker 原生本地运行 ✨)"
+echo "💡 提示: 系统已完全剥离所有 Docker 依赖，直接由本地承载引擎底层交互。"
+echo "======================================"
 
-    if ! command -v docker &> /dev/null; then
-        echo -e "❌ 错误：检测到您当前环境未安装 Docker 或 Docker 命令行不可用。"
-        echo -e "💡 请先启动 Docker Desktop，或者直接使用本地原生模式启动: ./start.sh --local"
-        exit 1
-    fi
-
-    echo -e "🐳 正在构建镜像并启动包含前后端、Redis、Celery和MCP的完整集群..."
-    echo -e "⏳ (首次构建可能需要几分钟，请耐心等待)\n"
-
-    # 构建并后台启动服务
-    docker-compose up --build -d
-
-    if [ $? -ne 0 ]; then
-        echo -e "\n❌ Docker 容器拉起失败，请检查相关报错信息。"
-        exit 1
-    fi
-
-    echo -e "\n✅ Docker 集群已成功拉起运行！"
-    echo "--------------------------------------"
-    echo "🌐 前端页面：http://localhost:3000"
-    echo "⚙️ 后端服务：http://localhost:8000"
-    echo "🔧 API 文档：http://localhost:8000/docs"
-    echo "--------------------------------------"
-    echo -e "📜 正在追踪容器运行日志..."
-    echo "💡 提示：按 [Ctrl+C] 可结束查看日志，并自动安全关闭容器生态。"
-    echo "======================================"
-
-    trap 'echo -e "\n🛑 接收到退出信号，正在安全关闭并移除容器..."; cd "${PROJECT_DIR}" && docker-compose down; echo -e "👋 Docker 容器已安全清理！"; exit 0' INT TERM
-
-    # 阻塞并追踪日志
-    docker-compose logs -f
+# 检查并激活虚拟环境
+if [ -d ".venv" ]; then
+    echo "🐍 激活虚拟环境 .venv"
+    source .venv/bin/activate
 else
-    echo "🚀 开始启动 Poster AI 服务 (✨ 当前模式: 非 Docker 原生本地运行 ✨)"
-    echo "💡 提示: 如果想在 Docker 容器编排环境中运行，请直接执行 ./start.sh"
-    echo "======================================"
-    
-    # 检查并激活虚拟环境
-    if [ -d ".venv" ]; then
-        echo "🐍 激活虚拟环境 .venv"
-        source .venv/bin/activate
-    else
-        echo "⚠️ 未发现 .venv 虚拟环境，将使用全局 Python 环境。"
-    fi
-
-    # 强制注入 Localhost 环境变量覆盖 .env 设定的容器环境
-    export XHS_MCP_URL="http://127.0.0.1:18060/mcp"
-    export REDIS_URL="redis://127.0.0.1:6379/0"
-    export CELERY_BROKER_URL="redis://127.0.0.1:6379/1"
-    export CELERY_RESULT_BACKEND="redis://127.0.0.1:6379/2"
-
-    # Chrome CDP 可达性预检
-    if ! curl -s --connect-timeout 2 http://127.0.0.1:9222/json/version > /dev/null 2>&1; then
-        echo ""
-        echo "⚠️ 警告: 未检测到运行中的 Chrome 调试实例 (端口 9222)。"
-        echo "💡 灵感发现、搜索、发布等功能需要 Chrome 以远程调试模式运行。"
-        echo "   请执行以下命令启动 Chrome："
-        echo ""
-        echo '   /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \'
-        echo '     --remote-debugging-port=9222 \'
-        echo '     --remote-debugging-address=0.0.0.0 \'
-        echo '     --user-data-dir="$HOME/.config/chrome-debug-profile"'
-        echo ""
-        echo "   ⚠️ Docker 模式下必须使用 --remote-debugging-address=0.0.0.0"
-        echo ""
-    else
-        echo "✅ Chrome CDP 端口 9222 可达"
-    fi
-
-    echo -e "🔨 启动各服务...\n"
-
-    # Redis 检测并启动
-    if ! command -v redis-server &> /dev/null; then
-        echo "⚠️ 警告: 未检测到本地 redis-server。Celery 任务和后端部分功能可能异常。"
-        echo "💡 建议使用: brew install redis 进行安装。"
-    else
-        echo "🗄️ 启动 Redis 守护进程..."
-        redis-server --daemonize yes
-    fi
-
-    # 确保依赖已安装
-    if [ -f "backend/requirements.txt" ]; then
-        echo "📦 安装 Python 依赖..."
-        pip install -r backend/requirements.txt > /dev/null 2>&1
-    fi
-
-    # 后端
-    echo "⚙️ 启动后端 FastAPI (8000端口)..."
-    (cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload) &
-    BACK_PID=$!
-
-    sleep 1
-
-    # Celery (如有)
-    echo "⚙️ 启动 Celery Worker..."
-    (cd backend && celery -A app.tasks.celery_app worker --loglevel=info) &
-    CELERY_PID=$!
-
-    # 前端 (跳过冗长的 npm install 输出，直接后台跑)
-    echo "🌐 启动前端 Next.js (3000端口)..."
-    (cd frontend && npm install > /dev/null 2>&1 && npm run dev) &
-    FRONT_PID=$!
-
-    # MCP服务
-    echo "🔧 启动 MCP 微服务..."
-    # 根据 docker-compose.yml, mcp 服务启动目前需要挂载 skills
-    if [ -d "tmp_xiaohongshu_mcp" ]; then
-        (cd tmp_xiaohongshu_mcp && ./xiaohongshu-mcp-darwin-arm64) &
-    elif [ -f "skills/mcp_server.py" ]; then
-        (cd skills && uvicorn mcp_server:app --host 0.0.0.0 --port 18060) &
-    fi
-    MCP_PID=$!
-
-    echo -e "\n✅ 本地集群各个子进程已成功拉起运行！"
-    echo "--------------------------------------"
-    echo "🌐 前端页面：http://localhost:3000"
-    echo "⚙️ 后端服务：http://localhost:8000"
-    echo "🔧 API 文档：http://localhost:8000/docs"
-    echo "--------------------------------------"
-    echo "💡 提示：按 [Ctrl+C] 结束运行并自动退出所有启动的子进程及服务。"
-    echo "======================================"
-
-    trap 'echo -e "\n🛑 接收到退出信号，正在安全关闭本地服务..."; kill $FRONT_PID $BACK_PID $MCP_PID $CELERY_PID 2>/dev/null; if command -v redis-cli &> /dev/null; then redis-cli shutdown 2>/dev/null; fi; echo "👋 本地服务已退出！"; exit 0' INT TERM
-
-    wait
+    echo "⚠️ 未发现 .venv 虚拟环境，将使用全局 Python 环境。"
 fi
+
+# 完全解除 Docker 控制绑定，使用本机 127.0.0.1 通信链路
+export XHS_MCP_URL="http://127.0.0.1:18060/mcp"
+export REDIS_URL="redis://127.0.0.1:6379/0"
+export CELERY_BROKER_URL="redis://127.0.0.1:6379/1"
+export CELERY_RESULT_BACKEND="redis://127.0.0.1:6379/2"
+
+# Chrome CDP 可达性探针
+if ! curl -s --connect-timeout 2 http://127.0.0.1:9222/json/version > /dev/null 2>&1; then
+    echo ""
+    echo "⚠️ 警告: 未检测到运行中的 Chrome 调试实例 (端口 9222)。"
+    echo "💡 灵感提取、搜索、发布等 CDP 引擎可能需要先执行以下命令唤起 Chrome："
+    echo ""
+    echo '   /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \'
+    echo '     --remote-debugging-port=9222 \'
+    echo '     --remote-debugging-address=0.0.0.0 \'
+    echo '     --user-data-dir="$HOME/.config/chrome-debug-profile"'
+    echo ""
+else
+    echo "✅ Chrome CDP 端口 9222 已成功挂载通信"
+fi
+
+echo -e "🔨 启动本地微服务群...\n"
+
+# Redis 托管
+if ! command -v redis-server &> /dev/null; then
+    echo "⚠️ 警告: 未检测到本地 redis-server。Celery 任务体系将无法正常拉起。"
+    echo "💡 建议使用: brew install redis 进行安装。"
+else
+    echo "🗄️ 启动 Redis 数据持久化守护进程..."
+    redis-server --daemonize yes
+fi
+
+# Python 依赖基线对齐
+if [ -f "backend/requirements.txt" ]; then
+    echo "📦 校验 Python 后端环境库依赖..."
+    pip install -r backend/requirements.txt > /dev/null 2>&1
+fi
+
+# 后端 FastAPI 控制层
+echo "⚙️ 启动后端 FastAPI (8000端口) 开发版..."
+(cd backend && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload) &
+BACK_PID=$!
+
+sleep 1
+
+# Celery 任务列队
+if [ -f "backend/app/tasks/celery_app.py" ]; then
+    if nc -z localhost 6379 2>/dev/null; then
+        echo "⚙️ 启动 Celery Worker 异步消费流..."
+        (cd backend && python -m celery -A app.tasks.celery_app worker -l info --pool=solo) &
+        CELERY_PID=$!
+    else
+        echo "⚠️ 本地 Redis 未启动，Celery Worker 已主动隔离以避免由于连接池持续重试造成的日志阻塞。"
+        CELERY_PID=""
+    fi
+else
+    echo "⚠️ 系统核心架构未扫描到 Celery 配置，已跳过异步队列挂载。"
+    CELERY_PID=""
+fi
+
+# 前端展现层
+echo "🌐 启动前端 Next.js 面板 (3000端口)..."
+(cd frontend && npm install > /dev/null 2>&1 && npm run dev) &
+FRONT_PID=$!
+
+# MCP 隔离中间件
+echo "🔧 启动专属 MCP 执行组件架构 (18060端口)..."
+if [ -f "skills/mcp_server.py" ]; then
+    (cd skills && python -m uvicorn mcp_server:app --host 127.0.0.1 --port 18060) &
+fi
+MCP_PID=$!
+
+echo -e "\n✅ 本地集群各个子进程已成功拉起并在后台运行监控中！"
+echo "--------------------------------------"
+echo "🌐 前端管控页：http://localhost:3000"
+echo "⚙️ 后端 API  ：http://localhost:8000/docs"
+echo "⚠️ 后续一切 Chrome 网页弹窗/接管都会直接使用您的 Mac 宿主机渲染展示！"
+echo "--------------------------------------"
+echo "💡 按下 [Ctrl+C] 将截断所有异步管线，并平滑关闭后端系统栈。"
+echo "======================================"
+
+trap 'echo -e "\n🛑 系统接收到终止中断（SIGINT），正在安全关闭下放微服务..."; kill $FRONT_PID $BACK_PID $MCP_PID $CELERY_PID 2>/dev/null; if command -v redis-cli &> /dev/null; then redis-cli shutdown 2>/dev/null; fi; echo "👋 服务退出清理完毕。"; exit 0' INT TERM
+
+wait

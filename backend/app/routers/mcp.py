@@ -181,103 +181,123 @@ async def verify_login_code(body: dict):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+import time
+import asyncio
+
+_mem_cache = {}
+_mem_locks = {}
+
 @router.get("/inspire-feed", response_model=BaseResponse)
 async def mock_inspire_feed(category: str = "全部"):
     """
     通过调用小红书 MCP list_feeds 工具获取热帖。
-    支持 Redis 缓存（缓存 30 分钟）以降低请求频率。
+    支持 Redis 缓存（缓存 30 分钟）以降低请求频率。若 Redis 离线则降级至本地内存缓存，并带锁抑制高并发毛刺。
     返回规范化的 MCPFeedItem 数组，前端可直接使用。
     """
     cache_key = f"mcp:feed:normalized:{category}"
-    try:
-        cached_data = None
-        try:
-            cached_data = await redis_client.get(cache_key)
-        except Exception as redis_err:
-            import logging
-            logging.getLogger(__name__).warning(f"Redis 连接失败，跳过缓存直接回源: {redis_err}")
-            
-        if cached_data:
-            return BaseResponse(data=json.loads(cached_data))
-            
-        # 请求真实 MCP Server
-        resp = await mcp_client.call_tool("list_feeds", {"category": category})
-        data_text = resp.get("data")
+    
+    if cache_key not in _mem_locks:
+        _mem_locks[cache_key] = asyncio.Lock()
         
-        if not data_text:
-            return BaseResponse(data=[])
-            
-        try:
-            parsed = json.loads(data_text)
-            
-            # 检测底层 CLI 是否返回了错误（如 CDP 连接失败）
-            if isinstance(parsed, dict) and "error" in parsed:
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"底层数据抓取失败: {parsed['error']}"
-                )
-            
-            # 规范化：将嵌套的 noteCard 结构展平为前端可用的数组
-            raw_feeds = []
-            if isinstance(parsed, dict) and "feeds" in parsed:
-                raw_feeds = parsed["feeds"]
-            elif isinstance(parsed, list):
-                raw_feeds = parsed
-            
-            normalized = []
-            for item in raw_feeds:
-                # 兼容两种结构：嵌套 noteCard 或扁平结构
-                note = item.get("noteCard") or item
-                user = note.get("user", {})
-                interact = note.get("interactInfo", {})
+    try:
+        async with _mem_locks[cache_key]:
+            # 1. 优先校验内存缓存（TTL 15min）
+            if cache_key in _mem_cache:
+                ttl, mem_data = _mem_cache[cache_key]
+                if time.time() < ttl:
+                    return BaseResponse(data=mem_data)
+                    
+            # 2. 尝试读取 Redis 缓存
+            cached_data = None
+            try:
+                cached_data = await redis_client.get(cache_key)
+            except Exception as redis_err:
+                import logging
+                logging.getLogger(__name__).warning(f"Redis 连接失败，降级使用内存缓存: {redis_err}")
                 
-                # cover 可能是字典 {urlDefault: ...} 或直接的 URL 字符串
-                raw_cover = note.get("cover", "")
-                if isinstance(raw_cover, dict):
-                    cover_url = raw_cover.get("urlDefault", raw_cover.get("urlPre", ""))
-                else:
-                    cover_url = str(raw_cover) if raw_cover else ""
+            if cached_data:
+                parsed_data = json.loads(cached_data)
+                _mem_cache[cache_key] = (time.time() + 900, parsed_data)
+                return BaseResponse(data=parsed_data)
                 
-                liked_str = str(interact.get("likedCount", "0")).lower()
-                likes = 0
-                if "w" in liked_str or "万" in liked_str:
-                    num_str = liked_str.replace("w", "").replace("万", "").replace("+", "").strip()
-                    try:
-                        likes = int(float(num_str) * 10000)
-                    except ValueError:
-                        pass
-                else:
-                    num_str = liked_str.replace("+", "").strip()
-                    try:
-                        likes = int(num_str)
-                    except ValueError:
-                        pass
+            # 3. 缓存穿透：请求真实 MCP Server
+            resp = await mcp_client.call_tool("list_feeds", {"category": category})
+            data_text = resp.get("data")
+            
+            if not data_text:
+                return BaseResponse(data=[])
                 
-                normalized.append({
-                    "feed_id": item.get("id", ""),
-                    "xsec_token": item.get("xsecToken", ""),
-                    "title": note.get("displayTitle", ""),
-                    "cover_url": cover_url,
-                    "author_name": user.get("nickname", user.get("nickName", "")),
-                    "author_avatar": user.get("avatar", ""),
-                    "likes": likes,
-                    "note_type": note.get("type", "normal"),
-                })
-            
-            # 排序：点赞数降序
-            normalized.sort(key=lambda x: x["likes"], reverse=True)
-            
-            # 只在有数据时才缓存，防止冷启动空结果被持久化
-            if normalized:
+            try:
+                parsed = json.loads(data_text)
+                
+                # 检测底层 CLI 是否返回了错误（如 CDP 连接失败）
+                if isinstance(parsed, dict) and "error" in parsed:
+                    raise HTTPException(
+                        status_code=502,
+                        detail=f"底层数据抓取失败: {parsed['error']}"
+                    )
+                
+                # 规范化：将嵌套的 noteCard 结构展平为前端可用的数组
+                raw_feeds = []
+                if isinstance(parsed, dict) and "feeds" in parsed:
+                    raw_feeds = parsed["feeds"]
+                elif isinstance(parsed, list):
+                    raw_feeds = parsed
+                
+                normalized = []
+                for item in raw_feeds:
+                    # 兼容两种结构：嵌套 noteCard 或扁平结构
+                    note = item.get("noteCard") or item
+                    user = note.get("user", {})
+                    interact = note.get("interactInfo", {})
+                    
+                    # cover 可能是字典 {urlDefault: ...} 或直接的 URL 字符串
+                    raw_cover = note.get("cover", "")
+                    if isinstance(raw_cover, dict):
+                        cover_url = raw_cover.get("urlDefault", raw_cover.get("urlPre", ""))
+                    else:
+                        cover_url = str(raw_cover) if raw_cover else ""
+                    
+                    liked_str = str(interact.get("likedCount", "0")).lower()
+                    likes = 0
+                    if "w" in liked_str or "万" in liked_str:
+                        num_str = liked_str.replace("w", "").replace("万", "").replace("+", "").strip()
+                        try:
+                            likes = int(float(num_str) * 10000)
+                        except ValueError:
+                            pass
+                    else:
+                        num_str = liked_str.replace("+", "").strip()
+                        try:
+                            likes = int(num_str)
+                        except ValueError:
+                            pass
+                    
+                    normalized.append({
+                        "feed_id": item.get("id", ""),
+                        "xsec_token": item.get("xsecToken", ""),
+                        "title": note.get("displayTitle", ""),
+                        "cover_url": cover_url,
+                        "author_name": user.get("nickname", user.get("nickName", "")),
+                        "author_avatar": user.get("avatar", ""),
+                        "likes": likes,
+                        "note_type": note.get("type", "normal"),
+                    })
+                
+                sorted_normalized = sorted(normalized, key=lambda x: x["likes"], reverse=True)
+                
+                # 写入 Redis 及本地内存缓存
+                cache_json = json.dumps(sorted_normalized)
+                _mem_cache[cache_key] = (time.time() + 900, sorted_normalized)
                 try:
-                    await redis_client.setex(cache_key, 1800, json.dumps(normalized))
-                except Exception as redis_err_set:
-                    import logging
-                    logging.getLogger(__name__).warning(f"Redis 写入缓存失败，忽略: {redis_err_set}")
-            
-            return BaseResponse(data=normalized)
-        except json.JSONDecodeError:
-            return BaseResponse(data=[])
+                    await redis_client.setex(cache_key, 1800, cache_json)
+                except Exception:
+                    pass
+                    
+                return BaseResponse(data=sorted_normalized)
+                
+            except json.JSONDecodeError:
+                return BaseResponse(data=[])
             
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

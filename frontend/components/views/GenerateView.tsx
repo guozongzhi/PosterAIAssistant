@@ -286,9 +286,10 @@ export function GenerateView() {
       } else {
         alert(res.message || '生成失败')
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to generate post', err)
-      alert('服务请求失败')
+      const detail = err?.response?.data?.detail || err?.response?.data?.message || err?.message || '服务请求失败'
+      alert(`生成失败: ${detail}`)
     } finally {
       setIsGenerating(false)
     }

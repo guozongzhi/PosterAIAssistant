@@ -108,16 +108,47 @@ async def mock_generate_post(req: GeneratePostRequest):
             domain="copywriting"
         )
         
-        # 尝试剥离模型万一返回的 Markdown 代码块
-        clean_json = response_text.replace("```json", "").replace("```", "").strip()
-        data_dict = json.loads(clean_json)
+        # 多层清洗：剥离模型可能返回的 Markdown 代码块、前后垃圾字符
+        clean_json = response_text.strip()
+        # 处理 ```json ... ``` 包裹（含可能的多层嵌套）
+        while clean_json.startswith("```"):
+            # 去掉开头的 ```json 或 ```
+            first_newline = clean_json.find("\n")
+            if first_newline != -1:
+                clean_json = clean_json[first_newline + 1:]
+            else:
+                clean_json = clean_json[3:]
+            # 去掉结尾的 ```
+            if clean_json.endswith("```"):
+                clean_json = clean_json[:-3]
+            clean_json = clean_json.strip()
+        
+        # 尝试提取第一个完整的 JSON 对象 { ... }
+        start_idx = clean_json.find("{")
+        end_idx = clean_json.rfind("}")
+        if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+            clean_json = clean_json[start_idx:end_idx + 1]
+        
+        try:
+            data_dict = json.loads(clean_json)
+        except json.JSONDecodeError:
+            # 最后尝试：去掉控制字符
+            import re
+            clean_json = re.sub(r'[\x00-\x1f\x7f]', '', clean_json)
+            # 保留换行符用于 body 字段
+            clean_json = clean_json.replace('\\n', '\n')
+            data_dict = json.loads(clean_json)
         
         mock_data = GeneratePostResponse(**data_dict)
         return BaseResponse(data=mock_data)
         
     except json.JSONDecodeError as e:
-        raise HTTPException(status_code=500, detail=f"LLM did not return valid JSON: {response_text}")
+        import traceback
+        print(f"JSON PARSE ERROR: {e}\nRAW RESPONSE:\n{response_text[:1000]}")
+        raise HTTPException(status_code=500, detail=f"AI 模型返回的内容不是合法 JSON，请尝试更换模型或调整提示词。错误: {str(e)}")
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 class PolishRequest(BaseModel):

@@ -9,6 +9,7 @@ import time
 from .cdp import Page
 from .errors import NoFeedsError
 from .human import sleep_random
+from .modal import dismiss_modal
 from .selectors import FILTER_BUTTON, FILTER_PANEL
 from .types import Feed, FilterOption
 from .urls import make_search_url
@@ -103,6 +104,9 @@ def search_feeds(
 
     # 等待 __INITIAL_STATE__ 初始化
     _wait_for_initial_state(page)
+
+    # 自动关闭可能弹出的登录/验证模态遮罩
+    dismiss_modal(page)
 
     # 额外等待搜索结果数据异步填充（新建后台 tab 加载较慢）
     _wait_for_search_feeds(page)
