@@ -83,7 +83,7 @@ def _output(data: dict, exit_code: int = 0) -> None:
 
 def _open_file_if_display(path: str) -> None:
     """有桌面环境时用系统默认程序打开文件，无界面环境静默跳过。"""
-    from chrome_launcher import has_display
+    from core.chrome_launcher import has_display
 
     if not has_display():
         return
@@ -110,8 +110,8 @@ def _update_account_nickname(args: argparse.Namespace, page) -> None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
-    from xhs.login import get_current_user_nickname
+    from core import account_manager
+    from platforms.xhs.login import get_current_user_nickname
 
     try:
         nickname = get_current_user_nickname(page)
@@ -129,7 +129,7 @@ def _resolve_account(args: argparse.Namespace) -> str | None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
+    from core import account_manager
 
     name = args.account
     args.port = account_manager.get_account_port(name)
@@ -142,8 +142,8 @@ def _connect(args: argparse.Namespace):
     优先复用上次命令留下的 tab（通过端口隔离的 session tab 文件记录），
     避免每次命令都新建 tab 导致 Chrome 中 tab 堆积。
     """
-    from chrome_launcher import ensure_chrome, has_display
-    from xhs.cdp import Browser
+    from core.chrome_launcher import ensure_chrome, has_display
+    from platforms.xhs.cdp import Browser
 
     user_data_dir = _resolve_account(args)
 
@@ -173,8 +173,8 @@ def _connect(args: argparse.Namespace):
 
 def _connect_saved_tab(args: argparse.Namespace):
     """连接到登录流程中记录的精确 tab，回退到第一个非空白 tab。"""
-    from chrome_launcher import ensure_chrome, has_display
-    from xhs.cdp import Browser
+    from core.chrome_launcher import ensure_chrome, has_display
+    from platforms.xhs.cdp import Browser
 
     user_data_dir = _resolve_account(args)
 
@@ -202,8 +202,8 @@ def _connect_saved_tab(args: argparse.Namespace):
 
 def _connect_existing(args: argparse.Namespace):
     """连接到 Chrome 并复用已有页面（用于分步发布的后续步骤）。"""
-    from chrome_launcher import ensure_chrome, has_display
-    from xhs.cdp import Browser
+    from core.chrome_launcher import ensure_chrome, has_display
+    from platforms.xhs.cdp import Browser
 
     user_data_dir = _resolve_account(args)
 
@@ -226,7 +226,7 @@ def _connect_existing(args: argparse.Namespace):
 
 def _headless_fallback(port: int) -> None:
     """Headless 模式未登录时的处理：有桌面降级到有窗口模式，无桌面直接报错提示。"""
-    from chrome_launcher import has_display, restart_chrome
+    from core.chrome_launcher import has_display, restart_chrome
 
     if has_display():
         logger.info("Headless 模式未登录，切换到有窗口模式...")
@@ -253,12 +253,12 @@ def _headless_fallback(port: int) -> None:
 
 def _qrcode_fallback(browser, page, args: argparse.Namespace) -> None:
     """频率限制时刷新页面返回二维码，让 AI 直接展示给用户扫码。"""
-    from xhs.login import (
+    from platforms.xhs.login import (
         fetch_qrcode,
         make_qrcode_url,
         save_qrcode_to_file,
     )
-    from xhs.urls import EXPLORE_URL
+    from platforms.xhs.urls import EXPLORE_URL
 
     # 刷新页面使登录弹窗回到默认的二维码 tab
     page.navigate(EXPLORE_URL)
@@ -302,7 +302,7 @@ def cmd_check_login(args: argparse.Namespace) -> None:
     直接调 fetch_qrcode 一步完成：导航 + 登录检查 + 二维码获取，
     不再经过 check_login_status 避免重复导航和等待。
     """
-    from xhs.login import (
+    from platforms.xhs.login import (
         fetch_qrcode,
         make_qrcode_url,
         save_qrcode_to_file,
@@ -324,7 +324,7 @@ def cmd_check_login(args: argparse.Namespace) -> None:
 
         _open_file_if_display(qrcode_path)
 
-        from chrome_launcher import has_display
+        from core.chrome_launcher import has_display
 
         result: dict = {
             "logged_in": False,
@@ -355,7 +355,7 @@ def cmd_check_login(args: argparse.Namespace) -> None:
 
 def cmd_login(args: argparse.Namespace) -> None:
     """获取登录二维码并阻塞等待扫码（最多 120 秒）。"""
-    from xhs.login import fetch_qrcode, save_qrcode_to_file, wait_for_login
+    from platforms.xhs.login import fetch_qrcode, save_qrcode_to_file, wait_for_login
 
     browser, page = _connect(args)
     try:
@@ -386,8 +386,8 @@ def cmd_login(args: argparse.Namespace) -> None:
 
 def cmd_phone_login(args: argparse.Namespace) -> None:
     """手机号+验证码登录（适用于无界面服务器）。"""
-    from xhs.errors import RateLimitError
-    from xhs.login import send_phone_code, submit_phone_code
+    from platforms.xhs.errors import RateLimitError
+    from platforms.xhs.login import send_phone_code, submit_phone_code
 
     browser, page = _connect(args)
     try:
@@ -459,7 +459,7 @@ def cmd_get_qrcode(args: argparse.Namespace) -> None:
     调用方收到 qrcode_data_url 后直接内嵌到对话窗口显示；同时浏览器窗口（GUI 环境）
     也会显示二维码，用户可选择扫任意一个。
     """
-    from xhs.login import (
+    from platforms.xhs.login import (
         fetch_qrcode,
         make_qrcode_url,
         save_qrcode_to_file,
@@ -502,7 +502,7 @@ def cmd_wait_login(args: argparse.Namespace) -> None:
 
     连接已有 Chrome tab，内部轮询直到登录成功或超时，替代 Skill 层的多次 check-login 轮询。
     """
-    from xhs.login import wait_for_login
+    from platforms.xhs.login import wait_for_login
 
     browser, page = _connect_saved_tab(args)
     try:
@@ -526,8 +526,8 @@ def cmd_send_code(args: argparse.Namespace) -> None:
 
     频率限制时返回错误信息和建议，由 AI 告知用户选择。
     """
-    from xhs.errors import RateLimitError
-    from xhs.login import send_phone_code
+    from platforms.xhs.errors import RateLimitError
+    from platforms.xhs.login import send_phone_code
 
     browser, page = _connect(args)
     try:
@@ -558,7 +558,7 @@ def cmd_send_code(args: argparse.Namespace) -> None:
 
 def cmd_verify_code(args: argparse.Namespace) -> None:
     """分步登录第二步：在已有页面上填写验证码并提交。"""
-    from xhs.login import submit_phone_code
+    from platforms.xhs.login import submit_phone_code
 
     browser, page = _connect_saved_tab(args)
     try:
@@ -577,8 +577,8 @@ def cmd_verify_code(args: argparse.Namespace) -> None:
 
 def cmd_delete_cookies(args: argparse.Namespace) -> None:
     """退出登录（页面 UI 点击退出）并删除 cookies 文件。"""
-    from xhs.cookies import delete_cookies, get_cookies_file_path
-    from xhs.login import logout
+    from platforms.xhs.cookies import delete_cookies, get_cookies_file_path
+    from platforms.xhs.login import logout
 
     # 先通过浏览器 UI 退出登录
     browser, page = _connect(args)
@@ -599,7 +599,7 @@ def cmd_delete_cookies(args: argparse.Namespace) -> None:
 
 def cmd_list_feeds(args: argparse.Namespace) -> None:
     """获取首页 Feed 列表。"""
-    from xhs.feeds import list_feeds
+    from platforms.xhs.feeds import list_feeds
 
     browser, page = _connect(args)
     try:
@@ -612,8 +612,8 @@ def cmd_list_feeds(args: argparse.Namespace) -> None:
 
 def cmd_search_feeds(args: argparse.Namespace) -> None:
     """搜索 Feeds。"""
-    from xhs.search import search_feeds
-    from xhs.types import FilterOption
+    from platforms.xhs.search import search_feeds
+    from platforms.xhs.types import FilterOption
 
     filter_opt = FilterOption(
         sort_by=args.sort_by or "",
@@ -634,8 +634,8 @@ def cmd_search_feeds(args: argparse.Namespace) -> None:
 
 def cmd_get_feed_detail(args: argparse.Namespace) -> None:
     """获取 Feed 详情。"""
-    from xhs.feed_detail import get_feed_detail
-    from xhs.types import CommentLoadConfig
+    from platforms.xhs.feed_detail import get_feed_detail
+    from platforms.xhs.types import CommentLoadConfig
 
     config = CommentLoadConfig(
         click_more_replies=args.click_more_replies,
@@ -661,7 +661,7 @@ def cmd_get_feed_detail(args: argparse.Namespace) -> None:
 
 def cmd_user_profile(args: argparse.Namespace) -> None:
     """获取用户主页。"""
-    from xhs.user_profile import get_user_profile
+    from platforms.xhs.user_profile import get_user_profile
 
     browser, page = _connect(args)
     try:
@@ -674,7 +674,7 @@ def cmd_user_profile(args: argparse.Namespace) -> None:
 
 def cmd_post_comment(args: argparse.Namespace) -> None:
     """发表评论。"""
-    from xhs.comment import post_comment
+    from platforms.xhs.comment import post_comment
 
     browser, page = _connect(args)
     try:
@@ -687,7 +687,7 @@ def cmd_post_comment(args: argparse.Namespace) -> None:
 
 def cmd_reply_comment(args: argparse.Namespace) -> None:
     """回复评论。"""
-    from xhs.comment import reply_comment
+    from platforms.xhs.comment import reply_comment
 
     browser, page = _connect(args)
     try:
@@ -707,7 +707,7 @@ def cmd_reply_comment(args: argparse.Namespace) -> None:
 
 def cmd_like_feed(args: argparse.Namespace) -> None:
     """点赞/取消点赞。"""
-    from xhs.like_favorite import like_feed, unlike_feed
+    from platforms.xhs.like_favorite import like_feed, unlike_feed
 
     browser, page = _connect(args)
     try:
@@ -723,7 +723,7 @@ def cmd_like_feed(args: argparse.Namespace) -> None:
 
 def cmd_favorite_feed(args: argparse.Namespace) -> None:
     """收藏/取消收藏。"""
-    from xhs.like_favorite import favorite_feed, unfavorite_feed
+    from platforms.xhs.like_favorite import favorite_feed, unfavorite_feed
 
     browser, page = _connect(args)
     try:
@@ -739,10 +739,10 @@ def cmd_favorite_feed(args: argparse.Namespace) -> None:
 
 def cmd_publish(args: argparse.Namespace) -> None:
     """发布图文内容。"""
-    from image_downloader import process_images
-    from xhs.login import check_login_status
-    from xhs.publish import publish_image_content
-    from xhs.types import PublishImageContent
+    from core.image_downloader import process_images
+    from platforms.xhs.login import check_login_status
+    from platforms.xhs.publish import publish_image_content
+    from platforms.xhs.types import PublishImageContent
 
     # 读取标题和正文
     with open(args.title_file, encoding="utf-8") as f:
@@ -785,9 +785,9 @@ def cmd_publish(args: argparse.Namespace) -> None:
 
 def cmd_fill_publish(args: argparse.Namespace) -> None:
     """只填写图文表单，不发布。"""
-    from image_downloader import process_images
-    from xhs.publish import fill_publish_form
-    from xhs.types import PublishImageContent
+    from core.image_downloader import process_images
+    from platforms.xhs.publish import fill_publish_form
+    from platforms.xhs.types import PublishImageContent
 
     with open(args.title_file, encoding="utf-8") as f:
         title = f.read().strip()
@@ -827,8 +827,8 @@ def cmd_fill_publish(args: argparse.Namespace) -> None:
 
 def cmd_fill_publish_video(args: argparse.Namespace) -> None:
     """只填写视频表单，不发布。"""
-    from xhs.publish_video import fill_publish_video_form
-    from xhs.types import PublishVideoContent
+    from platforms.xhs.publish_video import fill_publish_video_form
+    from platforms.xhs.types import PublishVideoContent
 
     with open(args.title_file, encoding="utf-8") as f:
         title = f.read().strip()
@@ -863,7 +863,7 @@ def cmd_fill_publish_video(args: argparse.Namespace) -> None:
 
 def cmd_click_publish(args: argparse.Namespace) -> None:
     """点击发布按钮（在用户确认后调用）。复用已有的发布页 tab。"""
-    from xhs.publish import click_publish_button
+    from platforms.xhs.publish import click_publish_button
 
     browser, page = _connect_existing(args)
     try:
@@ -876,7 +876,7 @@ def cmd_click_publish(args: argparse.Namespace) -> None:
 
 def cmd_save_draft(args: argparse.Namespace) -> None:
     """保存为草稿（取消发布时调用）。"""
-    from xhs.publish import save_as_draft
+    from platforms.xhs.publish import save_as_draft
 
     browser, page = _connect_existing(args)
     try:
@@ -889,7 +889,7 @@ def cmd_save_draft(args: argparse.Namespace) -> None:
 
 def cmd_long_article(args: argparse.Namespace) -> None:
     """长文模式：填写内容 + 一键排版，返回模板列表。"""
-    from xhs.publish_long_article import publish_long_article
+    from platforms.xhs.publish_long_article import publish_long_article
 
     with open(args.title_file, encoding="utf-8") as f:
         title = f.read().strip()
@@ -918,7 +918,7 @@ def cmd_long_article(args: argparse.Namespace) -> None:
 
 def cmd_select_template(args: argparse.Namespace) -> None:
     """选择排版模板。复用已有的长文编辑页 tab。"""
-    from xhs.publish_long_article import select_template
+    from platforms.xhs.publish_long_article import select_template
 
     browser, page = _connect_existing(args)
     try:
@@ -937,7 +937,7 @@ def cmd_select_template(args: argparse.Namespace) -> None:
 
 def cmd_next_step(args: argparse.Namespace) -> None:
     """点击下一步 + 填写发布页描述。复用已有的长文编辑页 tab。"""
-    from xhs.publish_long_article import click_next_and_fill_description
+    from platforms.xhs.publish_long_article import click_next_and_fill_description
 
     with open(args.content_file, encoding="utf-8") as f:
         description = f.read().strip()
@@ -953,9 +953,9 @@ def cmd_next_step(args: argparse.Namespace) -> None:
 
 def cmd_publish_video(args: argparse.Namespace) -> None:
     """发布视频内容。"""
-    from xhs.login import check_login_status
-    from xhs.publish_video import publish_video_content
-    from xhs.types import PublishVideoContent
+    from platforms.xhs.login import check_login_status
+    from platforms.xhs.publish_video import publish_video_content
+    from platforms.xhs.types import PublishVideoContent
 
     with open(args.title_file, encoding="utf-8") as f:
         title = f.read().strip()
@@ -997,7 +997,7 @@ def cmd_add_account(args: argparse.Namespace) -> None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
+    from core import account_manager
 
     account_manager.add_account(args.name, description=args.description or "")
     port = account_manager.get_account_port(args.name)
@@ -1010,7 +1010,7 @@ def cmd_list_accounts(args: argparse.Namespace) -> None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
+    from core import account_manager
 
     accounts = account_manager.list_accounts()
     _output({"accounts": accounts, "count": len(accounts)})
@@ -1021,7 +1021,7 @@ def cmd_remove_account(args: argparse.Namespace) -> None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
+    from core import account_manager
 
     account_manager.remove_account(args.name)
     _output({"success": True, "name": args.name})
@@ -1032,7 +1032,7 @@ def cmd_set_default_account(args: argparse.Namespace) -> None:
     import sys as _sys
 
     _sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
-    import account_manager
+    from core import account_manager
 
     account_manager.set_default_account(args.name)
     _output({"success": True, "default": args.name})

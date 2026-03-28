@@ -28,6 +28,7 @@ services:
       - CHROME_CDP_PORT=9222
     volumes:
       - ./user_config:/app/user_config
+      - ./debug:/app/debug
     depends_on:
       - redis
 
@@ -46,6 +47,7 @@ services:
     volumes:
       - ./backend:/app
       - ./user_config:/app/user_config
+      - ./debug:/app/debug
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       - redis
@@ -63,6 +65,7 @@ services:
     volumes:
       - ./backend:/app
       - ./user_config:/app/user_config
+      - ./debug:/app/debug
     command: celery -A app.tasks.celery_app worker --loglevel=info
     depends_on:
       - redis

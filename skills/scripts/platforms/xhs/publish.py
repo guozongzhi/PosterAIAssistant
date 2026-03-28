@@ -183,10 +183,10 @@ def click_publish_button(page: Page) -> None:
     """)
     if is_btn_active:
          import os
-         if os.path.exists("/app/user_config"):
-             debug_dir = "/app/user_config/debug"
+         if os.path.exists("/app/debug"):
+             debug_dir = "/app/debug"
          else:
-             debug_dir = os.path.expanduser("~/.xhs/debug")
+             debug_dir = os.path.join(os.getcwd(), "debug")
          os.makedirs(debug_dir, exist_ok=True)
          try:
              html = page.evaluate("document.documentElement.outerHTML")

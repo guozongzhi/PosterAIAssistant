@@ -7,8 +7,8 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 # 设置环境变量，确保 Python 脚本日志实时打印并且支持 UTF-8
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONUTF8=1
-# 将 accounts.json 和 chrome-profile 持久化写到外挂配置目录
-ENV HOME=/app/user_config
+# 将 accounts.json 和 chrome-profile 持久化写到外挂配置目录（现已代码内独立，不强制依赖 HOME 变量）
+ENV HOME=/root
 
 WORKDIR /app
 

@@ -6,13 +6,13 @@ import json
 import logging
 import sys
 
-from image_downloader import process_images
-from title_utils import calc_title_length
-from xhs.cdp import Browser
-from xhs.login import check_login_status
-from xhs.publish import publish_image_content
-from xhs.publish_video import publish_video_content
-from xhs.types import PublishImageContent, PublishVideoContent
+from core.image_downloader import process_images
+from core.title_utils import calc_title_length
+from platforms.xhs.cdp import Browser
+from platforms.xhs.login import check_login_status
+from platforms.xhs.publish import publish_image_content
+from platforms.xhs.publish_video import publish_video_content
+from platforms.xhs.types import PublishImageContent, PublishVideoContent
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ def run_publish_pipeline(
             return {"success": False, "error": "没有有效的图片"}
 
     # 连接浏览器前先确保 Chrome 已启动（如果未启动则拉起）
-    from chrome_launcher import ensure_chrome
+    from core.chrome_launcher import ensure_chrome
     if not ensure_chrome(port=port, headless=headless):
         return {"success": False, "error": f"未能启动或连接 Chrome (port={port})"}
 
@@ -83,7 +83,7 @@ def run_publish_pipeline(
 
                 # Headless 自动降级：切换到有窗口模式
                 if headless:
-                    from chrome_launcher import restart_chrome
+                    from core.chrome_launcher import restart_chrome
 
                     logger.info("Headless 模式未登录，切换到有窗口模式...")
                     restart_chrome(port=port, headless=False)

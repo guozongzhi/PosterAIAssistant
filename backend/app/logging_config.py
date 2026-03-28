@@ -40,7 +40,14 @@ def setup_logging() -> None:
     log_level = getattr(logging, log_level_str, logging.INFO)
 
     # ─── 日志目录 ───
-    log_dir = Path(__file__).resolve().parent.parent / "logs"
+    # 如果运行在容器内（存在 /app/debug），则存入该目录；否则存在项目根目录下的 debug/logs
+    container_debug = Path("/app/debug")
+    if container_debug.exists():
+        log_dir = container_debug / "logs"
+    else:
+        # 假设当前文件在 backend/app 下，向上两层找到项目根目录
+        log_dir = Path(__file__).resolve().parent.parent.parent / "debug" / "logs"
+
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "app.log"
 

@@ -22,16 +22,16 @@ class MCPServerClient:
         """
         # 工具名与 REST 路径的映射
         mapping = {
-            "list_feeds": {"method": "GET", "path": "/api/v1/feeds/list"},
-            "get_feed_detail": {"method": "POST", "path": "/api/v1/feeds/detail"},
-            "search_feeds": {"method": "POST", "path": "/api/v1/feeds/search"},
-            "publish_content": {"method": "POST", "path": "/api/v1/publish"},
-            "publish_video": {"method": "POST", "path": "/api/v1/publish_video"},
-            "check_login_status": {"method": "GET", "path": "/api/v1/login/status"},
-            "get_login_qrcode": {"method": "GET", "path": "/api/v1/login/qrcode"},
-            "get_my_profile": {"method": "GET", "path": "/api/v1/user/me"},
-            "user_logout": {"method": "POST", "path": "/api/v1/user/logout"},
-            "user_sync": {"method": "POST", "path": "/api/v1/user/sync"},
+            "list_feeds": {"method": "GET", "path": "/api/v1/{platform}/feeds/list"},
+            "get_feed_detail": {"method": "POST", "path": "/api/v1/{platform}/feeds/detail"},
+            "search_feeds": {"method": "POST", "path": "/api/v1/{platform}/feeds/search"},
+            "publish_content": {"method": "POST", "path": "/api/v1/{platform}/publish"},
+            "publish_video": {"method": "POST", "path": "/api/v1/{platform}/publish_video"},
+            "check_login_status": {"method": "GET", "path": "/api/v1/{platform}/login/status"},
+            "get_login_qrcode": {"method": "GET", "path": "/api/v1/{platform}/login/qrcode"},
+            "get_my_profile": {"method": "GET", "path": "/api/v1/{platform}/user/me"},
+            "user_logout": {"method": "POST", "path": "/api/v1/{platform}/user/logout"},
+            "user_sync": {"method": "POST", "path": "/api/v1/{platform}/user/sync"},
         }
         
         if tool_name not in mapping:
@@ -39,16 +39,22 @@ class MCPServerClient:
             raise Exception(f"Tool {tool_name} is not mapped to a REST endpoint")
             
         cfg = mapping[tool_name]
-        url = f"{self.base_url}{cfg['path']}"
+        platform = arguments.get("platform", "xhs")
+        # 移除 platform, 它已经体现在了 URL 中，不应传给某些不支持额外参数的后端
+        # 如果需要传 platform，取决于后端的实际接口是否接受。这里后端 mcp_server 已经把它作为 path param 拿到了。
+        safe_arguments = {k: v for k, v in arguments.items() if k != "platform"}
+
+        path = cfg['path'].replace("{platform}", platform)
+        url = f"{self.base_url}{path}"
         
         async with httpx.AsyncClient() as client:
             try:
                 if cfg["method"] == "GET":
                     # GET 请求将 arguments 作为 query params
-                    response = await client.get(url, params=arguments, timeout=300.0)
+                    response = await client.get(url, params=safe_arguments, timeout=300.0)
                 else:
                     # POST 请求将 arguments 作为 JSON body
-                    response = await client.post(url, json=arguments, timeout=300.0)
+                    response = await client.post(url, json=safe_arguments, timeout=300.0)
                 
                 response.raise_for_status()
                 data = response.json()
