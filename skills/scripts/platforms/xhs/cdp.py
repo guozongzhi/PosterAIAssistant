@@ -573,15 +573,20 @@ class Browser:
         self._cdp: CDPClient | None = None
         self._chrome_version: str | None = None
 
+    def _cdp_headers(self) -> dict:
+        """构建 CDP HTTP 请求的 headers。
+        
+        Chrome 146+ 安全策略：Host header 必须是 IP 地址或 localhost，
+        否则返回 500。Docker 环境下通过 host.docker.internal 连接时需要伪装。
+        """
+        if self.host not in ("127.0.0.1", "localhost", "::1"):
+            return {"Host": f"127.0.0.1:{self.port}"}
+        return {}
+
     def connect(self) -> None:
         """连接到 Chrome DevTools。"""
-        # Chrome 146+ 安全策略：Host header 必须是 IP 地址或 localhost，
-        # 否则返回 500。Docker 环境下通过 host.docker.internal 连接时需要伪装。
-        headers = {}
-        if self.host not in ("127.0.0.1", "localhost", "::1"):
-            headers["Host"] = f"127.0.0.1:{self.port}"
         resp = requests.get(
-            f"{self.base_url}/json/version", timeout=5, headers=headers
+            f"{self.base_url}/json/version", timeout=5, headers=self._cdp_headers()
         )
         resp.raise_for_status()
         info = resp.json()
@@ -654,7 +659,7 @@ class Browser:
 
         import contextlib
 
-        resp = requests.get(f"{self.base_url}/json", timeout=5)
+        resp = requests.get(f"{self.base_url}/json", timeout=5, headers=self._cdp_headers())
         targets = resp.json()
 
         for target in targets:
@@ -700,7 +705,7 @@ class Browser:
             self.connect()
         assert self._cdp is not None
 
-        resp = requests.get(f"{self.base_url}/json", timeout=5)
+        resp = requests.get(f"{self.base_url}/json", timeout=5, headers=self._cdp_headers())
         targets = resp.json()
 
         for target in targets:
