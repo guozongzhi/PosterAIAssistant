@@ -3,7 +3,7 @@ import json
 import logging
 import subprocess
 import tempfile
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
 
@@ -26,8 +26,10 @@ class SearchRequest(BaseModel):
 if os.path.isdir("/app/scripts"):
     os.chdir("/app")
 
+import sys
+
 def run_cli(args: List[str], timeout: int = 60) -> dict:
-    cmd = ["uv", "run", "python", "-u", "scripts/main_cli.py"] + args
+    cmd = [sys.executable, "-u", "scripts/main_cli.py"] + args
     logger.info(f"Executing: {' '.join(cmd)}")
     
     # 我们设置 PYTHONPATH 确保能够导入自定义的模块
@@ -126,6 +128,9 @@ async def verify_login_code(platform: str, req: dict):
 @app.get("/api/v1/{platform}/user/me")
 async def get_my_profile(platform: str):
     result = run_cli([platform, "check-login"])
+    # CDP 连接级错误直接向上游传播，不吞没
+    if "error" in result and "Server Error" in str(result["error"]):
+        return {"data": {"isConnected": False, "error": result["error"]}}
     if result.get("logged_in"):
         return {"data": {
             "nickname": f"Poster AI 助手 ({platform})", 
@@ -138,6 +143,10 @@ async def get_my_profile(platform: str):
 @app.get("/api/v1/{platform}/feeds/list")
 async def list_feeds(platform: str, category: str = "全部"):
     result = run_cli([platform, "list-feeds"])
+    # CLI 返回错误时不静默吞没，向上游抛出 502 使前端感知
+    if "error" in result:
+        logger.error(f"list-feeds 失败: {result['error']}")
+        raise HTTPException(status_code=502, detail=result["error"])
     return {"data": result}
 
 @app.post("/api/v1/{platform}/user/logout")

@@ -47,7 +47,7 @@ class MCPServerClient:
         path = cfg['path'].replace("{platform}", platform)
         url = f"{self.base_url}{path}"
         
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(trust_env=False) as client:
             try:
                 if cfg["method"] == "GET":
                     # GET 请求将 arguments 作为 query params

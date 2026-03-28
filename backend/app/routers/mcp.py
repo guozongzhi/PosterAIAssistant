@@ -89,7 +89,7 @@ async def import_cookies(body: dict):
     url = f"{base_url}/api/v1/login/cookies"
     
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(trust_env=False) as client:
             resp = await client.post(url, json={"cookie_string": cookie_string}, timeout=15.0)
             if resp.status_code >= 400:
                 try:
@@ -121,7 +121,7 @@ async def send_login_code(body: dict):
     url = f"{base_url}/api/v1/login/send-code"
     
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(trust_env=False) as client:
             resp = await client.post(url, json={"phone": phone}, timeout=30.0)
             data = resp.json()
             result = data.get("data", {})
@@ -159,7 +159,7 @@ async def verify_login_code(body: dict):
     url = f"{base_url}/api/v1/login/verify-code"
     
     try:
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(trust_env=False) as client:
             resp = await client.post(url, json={"code": code}, timeout=30.0)
             data = resp.json()
             result = data.get("data", {})
@@ -190,7 +190,13 @@ async def mock_inspire_feed(category: str = "全部"):
     """
     cache_key = f"mcp:feed:normalized:{category}"
     try:
-        cached_data = await redis_client.get(cache_key)
+        cached_data = None
+        try:
+            cached_data = await redis_client.get(cache_key)
+        except Exception as redis_err:
+            import logging
+            logging.getLogger(__name__).warning(f"Redis 连接失败，跳过缓存直接回源: {redis_err}")
+            
         if cached_data:
             return BaseResponse(data=json.loads(cached_data))
             
@@ -203,6 +209,13 @@ async def mock_inspire_feed(category: str = "全部"):
             
         try:
             parsed = json.loads(data_text)
+            
+            # 检测底层 CLI 是否返回了错误（如 CDP 连接失败）
+            if isinstance(parsed, dict) and "error" in parsed:
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"底层数据抓取失败: {parsed['error']}"
+                )
             
             # 规范化：将嵌套的 noteCard 结构展平为前端可用的数组
             raw_feeds = []
@@ -256,7 +269,11 @@ async def mock_inspire_feed(category: str = "全部"):
             
             # 只在有数据时才缓存，防止冷启动空结果被持久化
             if normalized:
-                await redis_client.setex(cache_key, 1800, json.dumps(normalized))
+                try:
+                    await redis_client.setex(cache_key, 1800, json.dumps(normalized))
+                except Exception as redis_err_set:
+                    import logging
+                    logging.getLogger(__name__).warning(f"Redis 写入缓存失败，忽略: {redis_err_set}")
             
             return BaseResponse(data=normalized)
         except json.JSONDecodeError:

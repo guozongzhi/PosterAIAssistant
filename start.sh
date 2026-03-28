@@ -62,6 +62,30 @@ else
         echo "⚠️ 未发现 .venv 虚拟环境，将使用全局 Python 环境。"
     fi
 
+    # 强制注入 Localhost 环境变量覆盖 .env 设定的容器环境
+    export XHS_MCP_URL="http://127.0.0.1:18060/mcp"
+    export REDIS_URL="redis://127.0.0.1:6379/0"
+    export CELERY_BROKER_URL="redis://127.0.0.1:6379/1"
+    export CELERY_RESULT_BACKEND="redis://127.0.0.1:6379/2"
+
+    # Chrome CDP 可达性预检
+    if ! curl -s --connect-timeout 2 http://127.0.0.1:9222/json/version > /dev/null 2>&1; then
+        echo ""
+        echo "⚠️ 警告: 未检测到运行中的 Chrome 调试实例 (端口 9222)。"
+        echo "💡 灵感发现、搜索、发布等功能需要 Chrome 以远程调试模式运行。"
+        echo "   请执行以下命令启动 Chrome："
+        echo ""
+        echo '   /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \'
+        echo '     --remote-debugging-port=9222 \'
+        echo '     --remote-debugging-address=0.0.0.0 \'
+        echo '     --user-data-dir="$HOME/.config/chrome-debug-profile"'
+        echo ""
+        echo "   ⚠️ Docker 模式下必须使用 --remote-debugging-address=0.0.0.0"
+        echo ""
+    else
+        echo "✅ Chrome CDP 端口 9222 可达"
+    fi
+
     echo -e "🔨 启动各服务...\n"
 
     # Redis 检测并启动
@@ -102,7 +126,7 @@ else
     if [ -d "tmp_xiaohongshu_mcp" ]; then
         (cd tmp_xiaohongshu_mcp && ./xiaohongshu-mcp-darwin-arm64) &
     elif [ -f "skills/mcp_server.py" ]; then
-        (cd skills && python mcp_server.py) &
+        (cd skills && uvicorn mcp_server:app --host 0.0.0.0 --port 18060) &
     fi
     MCP_PID=$!
 
