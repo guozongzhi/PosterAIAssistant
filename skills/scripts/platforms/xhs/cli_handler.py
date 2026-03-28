@@ -596,12 +596,35 @@ def cmd_delete_cookies(args: argparse.Namespace) -> None:
     msg = "已退出登录并删除 cookies" if logged_out else "未登录，已删除 cookies 文件"
     _output({"success": True, "message": msg, "cookies_path": path})
 
+def _connect_background(args: argparse.Namespace):
+    """连接 Chrome 并新建一个后台 tab（不复用任何现有 tab）。
+
+    用于只读数据抓取（list-feeds、search-feeds）等场景，
+    避免导航到搜索/首页时干扰用户正在浏览的页面。
+    """
+    from core.chrome_launcher import ensure_chrome, has_display
+    from platforms.xhs.cdp import Browser
+
+    user_data_dir = _resolve_account(args)
+
+    if not ensure_chrome(port=args.port, headless=not has_display(), user_data_dir=user_data_dir):
+        _output(
+            {"success": False, "error": "无法启动 Chrome，请检查 Chrome 是否已安装"},
+            exit_code=2,
+        )
+
+    browser = Browser(host=args.host, port=args.port)
+    browser.connect()
+    # 始终新建 tab，不复用也不保存 session tab
+    page = browser.new_page()
+    return browser, page
+
 
 def cmd_list_feeds(args: argparse.Namespace) -> None:
     """获取首页 Feed 列表。"""
     from platforms.xhs.feeds import list_feeds
 
-    browser, page = _connect(args)
+    browser, page = _connect_background(args)
     try:
         feeds = list_feeds(page)
         _output({"feeds": [f.to_dict() for f in feeds], "count": len(feeds)})
@@ -623,7 +646,7 @@ def cmd_search_feeds(args: argparse.Namespace) -> None:
         location=args.location or "",
     )
 
-    browser, page = _connect(args)
+    browser, page = _connect_background(args)
     try:
         feeds = search_feeds(page, args.keyword, filter_opt)
         _output({"feeds": [f.to_dict() for f in feeds], "count": len(feeds)})
