@@ -12,9 +12,9 @@ ENV HOME=/root
 
 WORKDIR /app
 
-# 换国内源加速 apt-get
-RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources
-RUN sed -i 's/security.debian.org/mirrors.aliyun.com\/debian-security/g' /etc/apt/sources.list.d/debian.sources
+# 换国内源加速 apt-get (如果遇到网络问题可取消注释下面两行)
+# RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources
+# RUN sed -i 's/security.debian.org/mirrors.aliyun.com\/debian-security/g' /etc/apt/sources.list.d/debian.sources
 
 # 安装必要的系统库、中文字体以及 Chromium
 RUN apt-get update --fix-missing || apt-get update --fix-missing

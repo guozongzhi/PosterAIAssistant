@@ -2,6 +2,7 @@
 node_modules/
 __pycache__/
 *.pyc
+.venv/
 
 # 环境
 .env
@@ -10,6 +11,7 @@ __pycache__/
 # 日志与临时文件
 *.log
 logs/
+debug/
 *.DS_Store
 last_profile.json
 tmp_*/

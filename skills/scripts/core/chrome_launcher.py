@@ -14,7 +14,20 @@ import sys
 import time
 from pathlib import Path
 
-from xhs.stealth import STEALTH_ARGS
+# 通用反检测 Chrome 启动参数（绕过 CDP 检测及减少后台干扰）
+STEALTH_ARGS = [
+    "--disable-blink-features=AutomationControlled",
+    "--disable-infobars",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-background-timer-throttling",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-renderer-backgrounding",
+    "--disable-component-update",
+    "--disable-extensions",
+    "--disable-sync",
+]
+
 
 logger = logging.getLogger(__name__)
 

@@ -301,16 +301,5 @@ STEALTH_JS = (
     .replace("$$WEBGL_RENDERER$$", PLATFORM_CONFIG["webgl_renderer"])
 )
 
-# Chrome 启动参数（反检测相关）
-STEALTH_ARGS = [
-    "--disable-blink-features=AutomationControlled",
-    "--disable-infobars",
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-background-timer-throttling",
-    "--disable-backgrounding-occluded-windows",
-    "--disable-renderer-backgrounding",
-    "--disable-component-update",
-    "--disable-extensions",
-    "--disable-sync",
-]
+
+
