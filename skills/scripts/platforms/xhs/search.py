@@ -104,6 +104,9 @@ def search_feeds(
     # 等待 __INITIAL_STATE__ 初始化
     _wait_for_initial_state(page)
 
+    # 额外等待搜索结果数据异步填充（新建后台 tab 加载较慢）
+    _wait_for_search_feeds(page)
+
     # 应用筛选条件
     if filter_option:
         internal_filters = _convert_filters(filter_option)
@@ -128,6 +131,33 @@ def _wait_for_initial_state(page: Page, timeout: float = 10.0) -> None:
             return
         time.sleep(0.5)
     logger.warning("等待 __INITIAL_STATE__ 超时")
+
+
+def _wait_for_search_feeds(page: Page, timeout: float = 15.0) -> None:
+    """等待搜索结果数据就绪（__INITIAL_STATE__.search.feeds 非空）。
+
+    新建后台 tab 加载小红书搜索页时，__INITIAL_STATE__ 对象会先就绪，
+    但 search.feeds 数据由 JS 异步 hydrate，需要额外等待。
+    """
+    check_js = """
+    (() => {
+        try {
+            const state = window.__INITIAL_STATE__;
+            if (!state || !state.search || !state.search.feeds) return false;
+            const feeds = state.search.feeds;
+            const data = feeds.value !== undefined ? feeds.value : feeds._value;
+            return data && data.length > 0;
+        } catch(e) { return false; }
+    })()
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        ready = page.evaluate(check_js)
+        if ready:
+            logger.debug("搜索数据已就绪")
+            return
+        time.sleep(1.0)
+    logger.warning("等待搜索数据超时 (%.0fs)，将尝试提取当前可用数据", timeout)
 
 
 def _apply_filters(page: Page, filters: list[tuple[int, int]]) -> None:

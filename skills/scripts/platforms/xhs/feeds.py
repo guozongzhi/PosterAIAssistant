@@ -39,7 +39,9 @@ def list_feeds(page: Page) -> list[Feed]:
     page.navigate(HOME_URL)
     page.wait_for_load()
     page.wait_dom_stable()
-    time.sleep(3) # 增加等待时间以确保数据填充
+
+    # 精准等待 feed 数据异步 hydrate（替代固定 sleep(3)）
+    _wait_for_feed_data(page)
 
     result = page.evaluate(_EXTRACT_FEEDS_JS)
     if not result:
@@ -47,3 +49,26 @@ def list_feeds(page: Page) -> list[Feed]:
 
     feeds_data = json.loads(result)
     return [Feed.from_dict(f) for f in feeds_data]
+
+
+def _wait_for_feed_data(page: Page, timeout: float = 15.0) -> None:
+    """等待首页 feed 数据就绪。"""
+    check_js = """
+    (() => {
+        try {
+            const state = window.__INITIAL_STATE__;
+            if (!state || !state.feed || !state.feed.feeds) return false;
+            const feeds = state.feed.feeds;
+            const data = feeds.value !== undefined ? feeds.value : feeds._value;
+            return data && data.length > 0;
+        } catch(e) { return false; }
+    })()
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        ready = page.evaluate(check_js)
+        if ready:
+            logger.debug("首页 feed 数据已就绪")
+            return
+        time.sleep(1.0)
+    logger.warning("等待首页 feed 数据超时 (%.0fs)", timeout)
