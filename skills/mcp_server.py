@@ -22,19 +22,20 @@ class PublishRequest(BaseModel):
 class SearchRequest(BaseModel):
     keyword: str
 
-# 容器内切换工作目录
-if os.path.isdir("/app/scripts"):
-    os.chdir("/app")
+# 获取当前脚本所在目录 (skills/)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS_DIR = os.path.join(BASE_DIR, "scripts")
 
 import sys
 
 def run_cli(args: List[str], timeout: int = 60) -> dict:
-    cmd = [sys.executable, "-u", "scripts/main_cli.py"] + args
+    cmd_path = os.path.join(SCRIPTS_DIR, "main_cli.py")
+    cmd = [sys.executable, "-u", cmd_path] + args
     logger.info(f"Executing: {' '.join(cmd)}")
     
     # 我们设置 PYTHONPATH 确保能够导入自定义的模块
     env = os.environ.copy()
-    env["PYTHONPATH"] = "/app/scripts"
+    env["PYTHONPATH"] = SCRIPTS_DIR
     
     try:
         result = subprocess.run(

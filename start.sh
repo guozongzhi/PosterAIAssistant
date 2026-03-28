@@ -25,14 +25,8 @@ export CELERY_RESULT_BACKEND="redis://127.0.0.1:6379/2"
 
 # Chrome CDP 可达性探针
 if ! curl -s --connect-timeout 2 http://127.0.0.1:9222/json/version > /dev/null 2>&1; then
-    echo ""
-    echo "⚠️ 警告: 未检测到运行中的 Chrome 调试实例 (端口 9222)。"
-    echo "💡 灵感提取、搜索、发布等 CDP 引擎可能需要先执行以下命令唤起 Chrome："
-    echo ""
-    echo '   /Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome \'
-    echo '     --remote-debugging-port=9222 \'
-    echo '     --remote-debugging-address=0.0.0.0 \'
-    echo '     --user-data-dir="$HOME/.config/chrome-debug-profile"'
+    echo "✅ [状态] 当前 Chrome 实例尚未预热（端口 9222）。"
+    echo "💡 提示: 无需担心！当您在界面点击生成、检索任务时，自动化引擎会自动在后台唤醒并接管本地 Chrome。"
     echo ""
 else
     echo "✅ Chrome CDP 端口 9222 已成功挂载通信"

@@ -100,8 +100,7 @@ PosterAIAssistant/
 │   │   │   ├── video_tasks.py
 │   │   │   └── podcast_tasks.py
 │   │   └── models/              # Pydantic 数据模型
-│   ├── requirements.txt
-│   └── Dockerfile
+│   └── requirements.txt
 │
 ├── tmp_xiaohongshu_mcp/         # 小红书 MCP 服务 (Go)
 ├── docs/                        # 开发文档
@@ -109,7 +108,6 @@ PosterAIAssistant/
 │   ├── api.md                   # 后端 API 接口文档
 │   ├── frontend-components.md   # 前端组件规范
 │   └── mcp-integration.md       # MCP 集成说明
-├── docker-compose.yml           # 一键部署配置
 ├── .env.example                 # 环境变量模板
 └── README.md
 ```
@@ -120,7 +118,6 @@ PosterAIAssistant/
 
 - **Node.js** >= 18.0
 - **Python** >= 3.10
-- **Docker & Docker Compose**（用于 Redis、MCP 服务）
 - 一个有效的 **AI API Key**（Claude / OpenAI / 通义千问，至少一个）
 
 ### 1. 克隆项目
@@ -137,29 +134,34 @@ cp .env.example .env
 # 编辑 .env，填入你的 API Key 等配置
 ```
 
-### 3. 一键启动（Docker Compose）
+### 3. 一键启动服务（Mac 本地环境）
+
+你可以直接通过自动化脚本启动全栈服务（包含前端、后端与底层通信引擎）：
 
 ```bash
-docker-compose up -d
+bash start.sh
 ```
 
-这会自动启动：
-- **Redis** (端口 6379)
-- **xiaohongshu-mcp** (端口 18060)
+这会自动唤起：
+- **xiaohongshu-mcp** 代理组件 (端口 18060)
 - **FastAPI 后端** (端口 8000)
 - **Next.js 前端** (端口 3000)
 
-### 4. 本地开发模式
+> **注**：如果你有运行 Celery 异步任务的需求，建议运行前通过 `brew install redis` 安装本地 Redis。否则脚手架会自动降级禁用相关异步队列。
+
+### 4. 手动独立拉起开发模式
+
+如果需要观察日志或调试单个组件：
 
 ```bash
 # 前端
-cd frontend && npm install && npm run dev
+cd frontend && npm run dev
 
 # 后端
-cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload
+cd backend && source ../.venv/bin/activate && uvicorn app.main:app --reload
 
-# MCP 服务（需先登录小红书）
-cd tmp_xiaohongshu_mcp && ./xiaohongshu-login-darwin-arm64 && ./xiaohongshu-mcp-darwin-arm64
+# MCP 服务调试（独立终端）
+cd skills/scripts && source ../../.venv/bin/activate && python -c "from core.chrome_launcher import launch_chrome; launch_chrome()"
 ```
 
 ### 5. 访问应用
@@ -184,9 +186,9 @@ cd tmp_xiaohongshu_mcp && ./xiaohongshu-login-darwin-arm64 && ./xiaohongshu-mcp-
 | `ANTHROPIC_API_KEY` | Claude API 密钥 | `sk-ant-xxxxx` |
 | `OPENAI_API_KEY` | OpenAI API 密钥 (Whisper/DALL-E) | `sk-xxxxx` |
 | `XHS_MCP_URL` | 小红书 MCP 服务地址 | `http://localhost:18060/mcp` |
-| `REDIS_URL` | Redis 连接地址 | `redis://localhost:6379/0` |
+| `REDIS_URL` | Redis 连接地址 | `redis://127.0.0.1:6379/0` |
 | `XHS_EXTERNAL_CHROME` | 是否开启外部无痕寄生发文模式（抗风控增强） | `true` |
-| `CHROME_CDP_HOST` | 外部 Chrome 所在 Host（Docker桥接需用 host.docker.internal） | `host.docker.internal` |
+| `CHROME_CDP_HOST` | 外部 Chrome 所在 Host（指纹浏览器等外部连接） | `127.0.0.1` |
 | `CHROME_CDP_PORT` | 外部 Chrome 开启的 Debug 端口 | `9222` |
 
 ## 📜 License
