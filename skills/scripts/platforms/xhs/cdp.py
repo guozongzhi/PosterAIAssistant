@@ -602,13 +602,8 @@ class Browser:
                 build_ua_override(self._chrome_version),
             )
             page._send_session(
-                "Emulation.setDeviceMetricsOverride",
-                {
-                    "width": random.randint(1366, 1920),
-                    "height": random.randint(768, 1080),
-                    "deviceScaleFactor": 1,
-                    "mobile": False,
-                },
+                "Emulation.clearDeviceMetricsOverride",
+                {}
             )
         for perm in ("geolocation", "notifications", "midi", "camera", "microphone"):
             with contextlib.suppress(CDPError):
@@ -687,11 +682,7 @@ class Browser:
         if not session_id:
             return None
         page = Page(self._cdp, target_id, session_id)
-        page._send_session("Page.enable")
-        page._send_session("DOM.enable")
-        page._send_session("Runtime.enable")
-        page.inject_stealth()
-        return page
+        return self._setup_page(page)
 
     def get_existing_page(self) -> Page | None:
         """获取已有页面（取第一个非 about:blank 的 page target）。"""
@@ -711,11 +702,7 @@ class Browser:
                 )
                 session_id = result["sessionId"]
                 page = Page(self._cdp, target_id, session_id)
-                page._send_session("Page.enable")
-                page._send_session("DOM.enable")
-                page._send_session("Runtime.enable")
-                page.inject_stealth()
-                return page
+                return self._setup_page(page)
         return None
 
     def close_page(self, page: Page) -> None:
