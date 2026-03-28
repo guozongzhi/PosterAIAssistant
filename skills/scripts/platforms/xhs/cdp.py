@@ -575,10 +575,20 @@ class Browser:
 
     def connect(self) -> None:
         """连接到 Chrome DevTools。"""
-        resp = requests.get(f"{self.base_url}/json/version", timeout=5)
+        # Chrome 146+ 安全策略：Host header 必须是 IP 地址或 localhost，
+        # 否则返回 500。Docker 环境下通过 host.docker.internal 连接时需要伪装。
+        headers = {}
+        if self.host not in ("127.0.0.1", "localhost", "::1"):
+            headers["Host"] = f"127.0.0.1:{self.port}"
+        resp = requests.get(
+            f"{self.base_url}/json/version", timeout=5, headers=headers
+        )
         resp.raise_for_status()
         info = resp.json()
         ws_url = info["webSocketDebuggerUrl"]
+        # ws_url 中的 host 可能是 127.0.0.1，在 Docker 中需要替换为实际可达地址
+        if self.host not in ("127.0.0.1", "localhost", "::1"):
+            ws_url = ws_url.replace("127.0.0.1", self.host).replace("localhost", self.host)
 
         # 从 "Chrome/134.0.6998.88" 提取真实版本号，用于动态构建 UA
         browser_str = info.get("Browser", "")
