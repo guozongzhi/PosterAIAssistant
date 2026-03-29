@@ -40,9 +40,10 @@ export function DigitalHumanView() {
   }
 
   return (
-    <div className="flex xl:grid xl:grid-cols-[1fr_300px] h-full overflow-hidden w-full">
+    <div className="flex xl:grid xl:grid-cols-[1fr_300px] h-full overflow-hidden w-full gap-2">
       {/* Left Panel */}
-      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-[20px] flex-1 min-w-0">
+      <div className="panel-left flex-1 min-w-0 flex flex-col mx-2 my-2 transition-all duration-300">
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-[20px] custom-scrollbar pr-1 -mr-1">
         
         {/* Steps */}
         <div className="flex justify-between border-b border-border pb-3 mb-2 shrink-0">
@@ -57,7 +58,7 @@ export function DigitalHumanView() {
               ${step.status === 'done' ? 'after:bg-platform' : step.status === 'current' ? 'after:bg-gradient-to-r after:from-primary after:via-primary/50 after:to-border' : 'after:bg-border'}
             `}>
               <div className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center z-10 border-2 transition-colors duration-200
-                ${step.status === 'done' ? 'bg-platform text-white border-platform' : step.status === 'current' ? 'bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-platform text-platform' : 'bg-secondary border-white text-text-muted'}
+                ${step.status === 'done' ? 'bg-platform text-white border-platform' : step.status === 'current' ? 'bg-white/40 backdrop-blur-md border-platform shadow-sm text-platform' : 'bg-secondary border-white text-text-muted'}
               `}>
                 {step.status === 'done' ? '✓' : step.num}
               </div>
@@ -82,8 +83,8 @@ export function DigitalHumanView() {
                 <div className={`w-full aspect-[4/5] bg-gradient-to-b flex items-center justify-center font-bold text-white/50 text-[32px] ${av.color}`}>
                   🧍‍♀️
                 </div>
-                <div className={`text-center text-[11px] font-semibold py-1.5 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md transition-colors duration-200
-                  ${avatar === av.id ? 'border-transparent' : 'border border-t-0 border-border rounded-b-[8px]'}`}>
+                <div className={`text-center text-[11px] font-semibold py-1.5 bg-white/40 backdrop-blur-md shadow-sm transition-colors duration-200
+                  ${avatar === av.id ? 'border-transparent' : 'border border-t-0 border-border/60 rounded-b-[8px]'}`}>
                   {av.name}
                 </div>
                 {av.hot && (
@@ -121,8 +122,8 @@ export function DigitalHumanView() {
               <div 
                 key={v.id}
                 onClick={() => setVoice(v.id)}
-                className={`flex items-center gap-2.5 py-2.5 px-3 border-[1.5px] rounded-[9px] cursor-pointer transition-all duration-150
-                  ${voice === v.id ? 'border-platform bg-platform-light' : 'border-border bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30'}`}
+                className={`flex items-center gap-2.5 py-2.5 px-3 border-[1.5px] rounded-[9px] cursor-pointer transition-all duration-150 bg-white/40 backdrop-blur-md shadow-sm hover:border-platform/30
+                  ${voice === v.id ? 'border-platform bg-platform-light' : 'border-border/60'}`}
               >
                 <div className={`w-[22px] h-[22px] rounded-full flex items-center justify-center text-[10px] shrink-0 transition-colors duration-150
                   ${voice === v.id ? 'bg-platform text-white' : 'bg-secondary text-text-main'}`}>
@@ -146,7 +147,9 @@ export function DigitalHumanView() {
           </div>
         </div>
 
-        <div className="mt-2">
+        </div>
+        
+        <div className="shrink-0 pb-1 mt-2 border-t border-border/50 pt-4">
           <Button variant="action" onClick={handleGenerate} isLoading={isGenerating}>
             🎬 生成数字人视频
           </Button>
@@ -154,15 +157,15 @@ export function DigitalHumanView() {
       </div>
 
       {/* Right Panel */}
-      <div className=" flex flex-col w-[300px] shrink-0 h-full overflow-hidden">
-        <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-b border-border px-4 py-3 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col w-[300px] shrink-0 h-full overflow-hidden mr-2 my-2">
+        <div className="result-topbar sticky top-0 z-30 animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
+          <div className="flex items-center gap-3">
             <h2 className="text-[14px] font-bold text-text-main">视频预览</h2>
           </div>
         </div>
 
         <div className="overflow-y-auto p-4 flex flex-col gap-3.5 flex-1 custom-scrollbar">
-          <div className="bg-[#F8F9FA] rounded-[10px] p-4 flex justify-center border border-border">
+          <div className="glass-panel rounded-[16px] p-4 flex justify-center border-none shadow-sm">
             {/* Phone Frame */}
             <div className="w-[180px] h-[320px] bg-[#111] rounded-[20px] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.15)] relative overflow-hidden group">
               <div className={`w-full h-full rounded-[14px] bg-[#222] overflow-hidden relative flex flex-col items-center
@@ -195,7 +198,7 @@ export function DigitalHumanView() {
             </div>
           </div>
 
-          <Card>
+          <Card className="glass-panel border-none shadow-sm">
             <CardHeader className="py-2.5">
               <CardTitle className="text-[13px]">⚙️ 视频参数</CardTitle>
             </CardHeader>
@@ -204,7 +207,7 @@ export function DigitalHumanView() {
                 <span className="text-[10px] text-text-muted shrink-0 w-[40px]">语速</span>
                 <input 
                   type="range" min="5" max="20" value={speed} onChange={e => setSpeed(parseInt(e.target.value))}
-                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
+                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/40 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
                 />
                 <span className="text-[10px] font-semibold font-mono text-text-main text-right w-[30px] shrink-0">{(speed/10).toFixed(1)}x</span>
               </div>
@@ -213,7 +216,7 @@ export function DigitalHumanView() {
                 <span className="text-[10px] text-text-muted shrink-0 w-[40px]">音量</span>
                 <input 
                   type="range" min="0" max="100" value={volume} onChange={e => setVolume(parseInt(e.target.value))}
-                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
+                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/40 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
                 />
                 <span className="text-[10px] font-semibold font-mono text-text-main text-right w-[30px] shrink-0">{volume}%</span>
               </div>
@@ -222,7 +225,7 @@ export function DigitalHumanView() {
                 <span className="text-[10px] text-text-muted shrink-0 w-[40px]">虚化</span>
                 <input 
                   type="range" min="0" max="10" value={blur} onChange={e => setBlur(parseInt(e.target.value))}
-                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/50 backdrop-blur-xl/60 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
+                  className="flex-1 mx-2 appearance-none h-1 bg-border rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white/40 backdrop-blur-md [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-platform [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-sm"
                 />
                 <span className="text-[10px] font-semibold font-mono text-text-main text-right w-[30px] shrink-0">{blur}</span>
               </div>

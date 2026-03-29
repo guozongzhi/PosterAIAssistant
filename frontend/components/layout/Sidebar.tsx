@@ -4,9 +4,8 @@ import React, { useState, useEffect } from 'react'
 import { 
   Home, FileText, Video, Image as ImageIcon, Headphones, FileCode2,
   Settings, User, Plus, Search, HelpCircle, ChevronRight, LogOut, Check,
-  Bot, Sun, Moon
+  Bot
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useAppStore, PlatformId } from '@/stores/appStore'
 import clsx from 'clsx'
 import { ChevronLeft } from 'lucide-react'
@@ -33,7 +32,6 @@ const NAV_ITEMS: { id: string; label: string; icon: React.ReactNode; group: 'dis
 
 export function Sidebar() {
   const { currentView, setCurrentView, currentPlatform, setCurrentPlatform, updateAccount } = useAppStore()
-  const { theme, setTheme } = useTheme()
   const [showPlatforms, setShowPlatforms] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false) // 新增局部折叠状态
@@ -64,9 +62,9 @@ export function Sidebar() {
       <div className="flex flex-col flex-1 min-h-0 relative z-10">
         
         {/* Logo Area */}
-        <div className={clsx("p-4 pb-3 flex", isCollapsed ? "flex-col items-center justify-center gap-4" : "items-center justify-between")}>
-          <div className="flex items-center gap-2 overflow-hidden">
-            <div className="w-8 h-8 shrink-0 rounded-[10px] bg-gradient-to-br from-platform to-platform-hover flex items-center justify-center text-white shadow-glow transition-all duration-300">
+        <div className={clsx("p-4 pb-3 flex", isCollapsed ? "flex-col items-center justify-center gap-3" : "items-center justify-between")}>
+          <div className="flex items-center gap-2 overflow-hidden px-1">
+            <div className="w-8 h-8 shrink-0 rounded-[10px] bg-gradient-to-br from-platform to-platform-hover flex items-center justify-center text-white shadow-sm transition-all duration-300">
               <Bot size={20} className="text-white" />
             </div>
             {!isCollapsed && (
@@ -76,9 +74,11 @@ export function Sidebar() {
               </div>
             )}
           </div>
-          <button onClick={() => setIsCollapsed(!isCollapsed)} className="p-1 rounded-md text-sidebar-text-muted hover:bg-sidebar-bg-hover hidden lg:block shrink-0 transition-colors">
-            {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button onClick={() => setIsCollapsed(!isCollapsed)} className={clsx("p-1.5 rounded-md text-sidebar-text-muted hover:text-sidebar-text-active hover:bg-sidebar-bg-hover transition-colors shrink-0", isCollapsed ? "hidden" : "hidden lg:block")}>
+              {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            </button>
+          </div>
         </div>
 
         {/* Platform Selector */}
@@ -86,8 +86,8 @@ export function Sidebar() {
           <div 
             onClick={() => setShowPlatforms(!showPlatforms)}
             className={clsx(
-              "flex items-center rounded-xl bg-sidebar-bg-hover border border-sidebar-border cursor-pointer hover:bg-sidebar-bg-active transition-all group backdrop-blur-md",
-              isCollapsed ? "justify-center p-2.5 mx-auto w-10 h-10" : "w-full justify-between p-2.5"
+              "flex items-center rounded-[12px] bg-sidebar-bg-hover border border-sidebar-border cursor-pointer hover:bg-sidebar-bg-active transition-all group backdrop-blur-md",
+              isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "w-full justify-between p-2"
             )}
           >
             <div className="flex items-center gap-2.5 overflow-hidden">
@@ -137,32 +137,32 @@ export function Sidebar() {
         {/* Navigation List */}
         <div className="flex-1 overflow-y-auto sidebar-scrollbar px-3 pb-4">
           
-          <div className="mb-5">
-            <div className={clsx("px-2 mb-2 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
+          <div className="mb-3">
+            <div className={clsx("px-2 mb-1.5 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
               <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">发现 (Discover)</span>
               <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               {discoverItems.map(item => (
                 <NavItem key={item.id} active={currentView === item.id} icon={item.icon} label={item.label} onClick={() => setCurrentView(item.id)} isCollapsed={isCollapsed} />
               ))}
             </div>
           </div>
 
-          <div className="mb-5">
-            <div className={clsx("px-2 mb-2 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
+          <div className="mb-3">
+            <div className={clsx("px-2 mb-1.5 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
               <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">创作 (Create)</span>
               <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               {createItems.map(item => (
                 <NavItem key={item.id} active={currentView === item.id} icon={item.icon} label={item.label} onClick={() => setCurrentView(item.id)} isCollapsed={isCollapsed} />
               ))}
             </div>
           </div>
 
-          <div className="mb-5">
-            <div className={clsx("px-2 mb-2 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
+          <div className="mb-3">
+            <div className={clsx("px-2 mb-1.5 items-center gap-2", isCollapsed ? "hidden" : "hidden lg:flex")}>
               <span className="text-[10px] font-bold tracking-[0.1em] text-sidebar-text-muted uppercase">分析 (Analyze)</span>
                <div className="h-[1px] flex-1 bg-gradient-to-r from-sidebar-border to-transparent" />
             </div>
@@ -184,26 +184,7 @@ export function Sidebar() {
       </div>
 
       {/* Bottom Section */}
-      <div className="p-4 pt-0 relative z-10 flex flex-col gap-2">
-        
-        {mounted && (
-          <div 
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className={clsx(
-              "flex items-center rounded-[12px] cursor-pointer hover:bg-sidebar-bg-hover transition-all text-sidebar-text hover:text-sidebar-text-active group",
-              isCollapsed ? "justify-center p-2.5 mx-auto w-10 h-10" : "justify-between px-3.5 py-2.5 mx-2"
-            )}
-          >
-            <div className="flex items-center gap-4 overflow-hidden">
-              {theme === 'dark' ? <Moon size={18} className="text-secondary shrink-0" /> : <Sun size={18} className="text-orange-400 shrink-0" />}
-              {!isCollapsed && (
-                <span className="text-[14px] font-semibold whitespace-nowrap hidden lg:block">
-                  {theme === 'dark' ? '深夜编辑部' : '晨间编辑部'}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+      <div className="p-4 pt-0 pb-6 relative z-10 flex flex-col gap-1.5 shrink-0">
 
         <NavItem 
           active={currentView === 'settings'} 
@@ -214,49 +195,50 @@ export function Sidebar() {
         />
         
         {/* Account Info (Sync with AppStore) */}
-        {!mounted ? (
-          <div className="mt-2 h-[58px] bg-sidebar-bg-hover animate-pulse rounded-xl" />
-        ) : (
-          <div 
-            onClick={() => {
-              if (!isConnected) {
-                setCurrentView('settings');
-              }
-            }}
-            className={clsx(
-              "mt-2 flex items-center rounded-xl backdrop-blur-md border border-sidebar-border transition-all cursor-pointer group",
-              isCollapsed ? "justify-center p-2.5 mx-auto w-10 h-10" : "w-[calc(100%-16px)] justify-between px-3 py-2.5 mx-2",
-              isConnected 
-                ? "bg-sidebar-bg-hover/50 hover:bg-sidebar-bg-active" 
-                : "bg-platform/5 hover:bg-platform/10 border-platform/20"
-            )}
-          >
-            <div className="flex items-center gap-3 overflow-hidden">
-              {xhsAccount?.avatar ? (
-                <img 
-                  src={xhsAccount.avatar} 
-                  alt="Avatar" 
-                  className={clsx("rounded-full object-cover ring-2 ring-black/5 shrink-0", isCollapsed ? "w-6 h-6" : "w-8 h-8")}
-                />
-              ) : (
-                <div className={clsx(
-                  "rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-black/5 shrink-0",
-                  isCollapsed ? "w-6 h-6 text-[10px]" : "w-8 h-8"
-                )}>
-                  {xhsAccount?.nickname?.charAt(0) || 'U'}
-                </div>
+        <div className="mx-2 mt-1 pt-2 border-t border-sidebar-border/50">
+          {!mounted ? (
+            <div className="h-10 bg-sidebar-bg-hover animate-pulse rounded-[12px]" />
+          ) : (
+            <div 
+              onClick={() => {
+                if (!isConnected) {
+                  setCurrentView('settings');
+                }
+              }}
+              className={clsx(
+                "flex items-center rounded-[12px] transition-all cursor-pointer group",
+                isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "w-[calc(100%-4px)] justify-between px-2 py-2 mx-0.5",
+                isConnected 
+                  ? "hover:bg-sidebar-bg-hover" 
+                  : "bg-platform/5 hover:bg-platform/10"
               )}
-              {!isCollapsed && (
-                <div className="hidden lg:flex flex-col">
-                   <span className="text-[13px] font-semibold text-sidebar-text-active truncate max-w-[100px]">
-                     {xhsAccount?.nickname || '未建立信道'}
-                   </span>
-                   <span className="text-[10px] text-sidebar-text-muted whitespace-nowrap">
-                     {isConnected ? '已同步云端画像' : '点击前往建立连接'}
-                   </span>
-                </div>
-              )}
-            </div>
+            >
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                {xhsAccount?.avatar ? (
+                  <img 
+                    src={xhsAccount.avatar} 
+                    alt="Avatar" 
+                    className={clsx("rounded-full object-cover ring-[1.5px] ring-sidebar-border shrink-0", isCollapsed ? "w-6 h-6" : "w-[26px] h-[26px]")}
+                  />
+                ) : (
+                  <div className={clsx(
+                    "rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm shrink-0",
+                    isCollapsed ? "w-6 h-6 text-[10px]" : "w-[26px] h-[26px] text-[11px]"
+                  )}>
+                    {xhsAccount?.nickname?.charAt(0) || 'U'}
+                  </div>
+                )}
+                {!isCollapsed && (
+                  <div className="hidden lg:flex flex-col">
+                     <span className="text-[12px] font-semibold text-sidebar-text-active truncate max-w-[90px]">
+                       {xhsAccount?.nickname || '未建立信道'}
+                     </span>
+                     <span className="text-[9px] text-sidebar-text-muted whitespace-nowrap">
+                       {isConnected ? '已同步画像' : '点击前往连接'}
+                     </span>
+                  </div>
+                )}
+              </div>
             {!isCollapsed && isConnected && (
               <div 
                 onClick={async (e) => {
@@ -270,14 +252,15 @@ export function Sidebar() {
                     console.error('Logout error:', err);
                   }
                 }}
-                className="p-1 hover:bg-black/5 rounded-md transition-colors"
+                className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-md transition-colors mr-1"
                 title="退出并重置"
               >
-                <LogOut size={16} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
+                <LogOut size={14} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
               </div>
             )}
           </div>
-        )}
+          )}
+        </div>
       </div>
     </aside>
   )
@@ -288,14 +271,14 @@ function NavItem({ active, icon, label, onClick, isCollapsed }: { active: boolea
     <div 
       onClick={onClick}
       className={clsx(
-        "relative flex items-center rounded-[12px] cursor-pointer transition-all duration-300 group overflow-hidden",
-        isCollapsed ? "justify-center p-2.5 mx-auto w-10 h-10" : "gap-4 px-3.5 py-2.5 mx-2 w-[calc(100%-16px)]",
+        "relative flex items-center rounded-[10px] cursor-pointer transition-all duration-300 group overflow-hidden",
+        isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "gap-3.5 px-3 py-2 mx-2 w-[calc(100%-16px)]",
         active ? "bg-sidebar-bg-active" : "hover:bg-sidebar-bg-hover"
       )}
     >
       {/* Active Indicator Line */}
       {active && (
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-platform rounded-r-full shadow-[0_0_10px_var(--platform-accent)]" />
+        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-platform rounded-r-full opacity-90" />
       )}
       
       <div className={clsx(
@@ -308,15 +291,10 @@ function NavItem({ active, icon, label, onClick, isCollapsed }: { active: boolea
       {!isCollapsed && (
         <span className={clsx(
           "relative z-10 text-[14px] transition-all duration-300 whitespace-nowrap",
-          active ? "font-bold text-sidebar-text-active" : "font-semibold text-sidebar-text group-hover:text-sidebar-text-active shadow-sm"
+          active ? "font-bold text-sidebar-text-active" : "font-medium text-sidebar-text group-hover:text-sidebar-text-active"
         )}>
           {label}
         </span>
-      )}
-      
-      {/* Hover Background Glow */}
-      {!active && (
-        <div className="absolute inset-0 bg-gradient-to-r from-black/0 to-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       )}
     </div>
   )

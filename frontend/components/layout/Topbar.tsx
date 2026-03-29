@@ -1,17 +1,21 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Sparkles, CheckCircle2, Loader2, Save } from 'lucide-react'
+import { Sparkles, CheckCircle2, Loader2, Save, Sun, Moon } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { useAppStore } from '@/stores/appStore'
 import { ModelBadge } from '@/components/ui/ModelBadge'
 
 export function Topbar() {
   const { currentView } = useAppStore()
+  const { theme, setTheme } = useTheme()
   const [isSaving, setIsSaving] = useState(false)
   const [saved, setSaved] = useState(true)
+  const [mounted, setMounted] = useState(false)
 
   // 模拟自动保存逻辑，仅在真正的内容视图中演示
   useEffect(() => {
+    setMounted(true)
     if (['settings', 'inspire'].includes(currentView)) {
       setSaved(true)
       return
@@ -126,9 +130,22 @@ export function Topbar() {
           </div>
         )}
         
-        {/* Generic Topbar Actions (e.g., Help, Notifications) */}
-        <div className="w-8 h-8 rounded-full bg-white border border-border flex items-center justify-center text-text-secondary cursor-pointer hover:bg-bg-hover hover:text-text-main shadow-xs transition-colors">
-           <Sparkles size={16} className="text-platform animate-pulse" />
+        <div className="flex items-center gap-2">
+          {/* Theme Toggle Action */}
+          {mounted && (
+            <button 
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="w-8 h-8 rounded-full bg-white dark:bg-sidebar-bg dark:border-sidebar-border border border-border flex items-center justify-center text-text-secondary cursor-pointer hover:bg-bg-hover hover:text-text-main shadow-xs transition-colors shrink-0"
+              title="切换外观"
+            >
+              {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+            </button>
+          )}
+
+          {/* Generic Topbar Actions (e.g., Help, Notifications) */}
+          <div className="w-8 h-8 rounded-full bg-white dark:bg-sidebar-bg dark:border-sidebar-border border border-border flex items-center justify-center text-text-secondary cursor-pointer hover:bg-bg-hover hover:text-text-main shadow-xs transition-colors shrink-0">
+             <Sparkles size={16} className="text-platform animate-pulse" />
+          </div>
         </div>
       </div>
     </header>

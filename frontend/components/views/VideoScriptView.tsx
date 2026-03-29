@@ -46,10 +46,10 @@ export function VideoScriptView() {
   }
 
   return (
-    <div className="flex xl:grid xl:grid-cols-[276px_1fr] h-full overflow-hidden w-full">
+    <div className="flex xl:grid xl:grid-cols-[276px_1fr] h-full overflow-hidden w-full gap-2">
       {/* Left Panel */}
-      <div className="panel-left w-[276px] xl:w-full shrink-0">
-        
+      <div className="panel-left w-[276px] xl:w-full shrink-0 flex flex-col mx-2 my-2 transition-all duration-300">
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5 custom-scrollbar pr-1 -mr-1">
         {/* Topic Section */}
         <div>
           <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">视频主题</span>
@@ -84,7 +84,7 @@ export function VideoScriptView() {
                 key={t}
                 onClick={() => setVideoType(t)}
                 className={`py-1.5 px-3 border rounded-full text-[11px] font-medium cursor-pointer transition-all duration-150
-                  ${videoType === t ? 'border-platform bg-platform text-white shadow-sm' : 'border-border bg-white/50 backdrop-blur-xl/60 backdrop-blur-md text-text-secondary hover:border-platform/30'}`}
+                  ${videoType === t ? 'border-platform bg-platform text-white shadow-sm' : 'border-border/60 bg-white/40 backdrop-blur-md text-text-secondary hover:border-platform/30'}`}
               >
                 {t}
               </div>
@@ -100,8 +100,8 @@ export function VideoScriptView() {
               <div 
                 key={p.name}
                 onClick={() => setPlatform(`${p.icon} ${p.name}`)}
-                className={`flex flex-col items-center py-2 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
-                  ${platform.includes(p.name) ? 'border-platform bg-platform-light text-platform' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 px-2 border rounded-xl cursor-pointer transition-all duration-150 bg-white/40 backdrop-blur-md shadow-sm hover:border-platform/30
+                  ${platform.includes(p.name) ? 'border-platform bg-platform-light text-platform' : 'border-border/60'}`}
               >
                 <div className="text-[18px] mb-0.5">{p.icon}</div>
                 <div className="text-[11px] font-medium text-text-secondary">{p.name}</div>
@@ -130,8 +130,8 @@ export function VideoScriptView() {
               <div 
                 key={r.label}
                 onClick={() => setRhythm(r.label)}
-                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md hover:border-platform/30
-                  ${rhythm === r.label ? 'border-platform bg-platform-light' : 'border-border'}`}
+                className={`flex flex-col items-center py-2 rounded-lg border cursor-pointer transition-all duration-150 bg-white/40 backdrop-blur-md shadow-sm hover:border-platform/30
+                  ${rhythm === r.label ? 'border-platform bg-platform-light' : 'border-border/60'}`}
               >
                 <div className="text-[12px] font-medium text-text-main">{r.label}</div>
                 <div className="text-[9px] text-text-muted">{r.sub}</div>
@@ -159,22 +159,32 @@ export function VideoScriptView() {
           </div>
         </div>
 
-        <Button variant="action" onClick={handleGenerate} isLoading={state === 'generating'}>
-          🎞️ 生成视频脚本
-        </Button>
+        </div>
+
+        <div className="shrink-0 pb-1 mt-2 border-t border-border/50 pt-4">
+          <Button variant="action" onClick={handleGenerate} isLoading={state === 'generating'}>
+            🎞️ 生成视频脚本
+          </Button>
+        </div>
       </div>
 
       {/* Right Panel */}
-      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden mr-2 my-2">
         {state !== 'empty' && (
-          <div className="result-topbar animate-in fade-in duration-300">
+          <div className="result-topbar sticky top-0 z-30 animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
             <div className="flex items-center gap-3">
-              <h2 className="text-[15px] font-bold text-text-main">生成结果</h2>
-              <div className="h-4 w-[1px] bg-border mx-1" />
-              <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                就绪 · 已规划分镜
-              </span>
+              <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
+                <span className="text-platform text-lg">📝</span>
+              </div>
+              <div className="flex flex-col">
+                <h2 className="text-[15px] font-bold text-text-main leading-tight">生成结果</h2>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none font-medium">
+                    就绪 · 已规划分镜
+                  </span>
+                </div>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="h-5 w-[1px] bg-border" />
@@ -191,16 +201,16 @@ export function VideoScriptView() {
             icon="🎞️" 
             title="填写主题，AI 生成完整视频脚本" 
             subTitle="分镜描述 · 旁白台词 · 镜头运动 时间轴规划 · 钩子设计"
-            className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
+            className="glass-panel rounded-[16px]" 
           />
         ) : state === 'generating' ? (
-          <LoadingState text="AI 正在导演您的视觉大片，规划每一个运镜细节..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
+          <LoadingState text="AI 正在导演您的视觉大片，规划每一个运镜细节..." className="glass-panel rounded-[16px]" />
         ) : (
           <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full pb-4">
             
             {/* Hook Card */}
-            <Card className="bg-[#FFF8F8] border-platform/20">
-               <CardHeader className="pb-2">
+            <Card className="bg-[#FFF8F8] border-platform/20 glass-panel shadow-sm">
+               <CardHeader className="pb-2 border-b border-platform/10">
                 <CardTitle className="text-platform text-[14px]">🔥 黄金 3 秒钩子 (Hook)</CardTitle>
               </CardHeader>
               <CardBody padding="sm">
@@ -211,8 +221,8 @@ export function VideoScriptView() {
             </Card>
 
             {/* Script Table Card */}
-            <Card className="flex-1 flex flex-col min-h-0">
-              <CardHeader className="flex justify-between items-center">
+            <Card className="flex-1 flex flex-col min-h-0 glass-panel border-none shadow-sm">
+              <CardHeader className="flex justify-between items-center border-b border-border/40 pb-3 mb-2">
                 <CardTitle>📋 详细分镜脚本</CardTitle>
                 <div className="flex gap-1.5 items-center">
                    <Button variant="ghost" size="sm">润色</Button>
@@ -249,7 +259,8 @@ export function VideoScriptView() {
             <div className="h-4" />
           </div>
         )}
-      </div></div>
+        </div>
+      </div>
     </div>
   )
 }

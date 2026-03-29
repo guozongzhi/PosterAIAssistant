@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
           <ThemeWrapper>
           <div className="flex h-screen w-screen bg-sidebar overflow-hidden font-sans">
             {/* Sidebar */}

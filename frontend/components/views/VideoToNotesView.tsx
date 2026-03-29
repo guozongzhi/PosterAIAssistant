@@ -28,17 +28,17 @@ export function VideoToNotesView() {
   }
 
   return (
-    <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full">
+    <div className="flex xl:grid xl:grid-cols-[270px_1fr] h-full overflow-hidden w-full gap-2">
       {/* Left Panel */}
-      <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border-r border-border overflow-y-auto p-4 flex flex-col gap-5 w-[270px] xl:w-full shrink-0">
-        
+      <div className="panel-left w-[270px] xl:w-full shrink-0 flex flex-col mx-2 my-2">
+        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5 custom-scrollbar">
         {/* Upload Section */}
         <div>
           <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">上传视频</span>
-          <div 
-            className="border-2 border-dashed border-border rounded-xl py-[35px] px-5 text-center cursor-pointer transition-all duration-200 bg-secondary hover:border-platform hover:bg-platform-light"
-            onClick={handleUpload}
-          >
+            <div 
+              className="border-[1.5px] border-dashed border-border/60 rounded-xl py-[35px] px-5 text-center cursor-pointer transition-all duration-200 bg-black/[0.02] hover:border-platform/50 hover:bg-platform/[0.02]"
+              onClick={handleUpload}
+            >
             <div className="text-[32px] mb-2.5">🎬</div>
             <div className="text-[14px] font-semibold mb-[5px] text-text-main">
               {state === 'empty' ? '点击或拖拽视频文件' : '重新上传文件'}
@@ -54,10 +54,10 @@ export function VideoToNotesView() {
         {(state === 'uploaded' || state === 'converting' || state === 'done') && (
           <div className="animate-in fade-in slide-in-from-top-4 duration-300">
             <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">已上传视频</span>
-            <div className="flex gap-3 p-3 border border-border rounded-[10px] bg-white/50 backdrop-blur-xl/60 backdrop-blur-md items-center">
-              <div className="w-[80px] h-[50px] bg-black rounded-[6px] relative flex items-center justify-center overflow-hidden shrink-0">
-                <div className="w-5 h-5 bg-white/50 backdrop-blur-xl/60 backdrop-blur-md/90 rounded-full flex items-center justify-center text-[10px] text-black pl-[2px]">▶</div>
-                <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] py-[1px] px-1 rounded-[3px]">03:42</div>
+            <div className="flex gap-3 p-3 border border-border/40 rounded-[10px] bg-white/40 backdrop-blur-md items-center shadow-sm">
+              <div className="w-[80px] h-[50px] bg-black/90 rounded-[6px] relative flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+                <div className="w-6 h-6 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center text-[10px] text-white pl-[2px] shadow-sm ring-1 ring-white/30">▶</div>
+                <div className="absolute bottom-1 right-1 bg-black/80 backdrop-blur text-white text-[9px] py-[1px] px-1.5 rounded-[4px] font-mono">03:42</div>
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-[12.5px] font-medium mb-1 whitespace-nowrap overflow-hidden text-ellipsis">夏日护肤Vlog_最终版.mp4</div>
@@ -104,7 +104,7 @@ export function VideoToNotesView() {
         {state === 'done' && (
           <div className="animate-in fade-in slide-in-from-top-4 duration-500">
             <span className="text-[10px] font-semibold tracking-[0.08em] uppercase text-text-muted mb-[9px] block">字幕识别结果</span>
-            <div className="bg-secondary rounded-[9px] p-3 max-h-[200px] overflow-y-auto text-xs leading-[1.8] text-[#444] custom-scrollbar">
+            <div className="glass-panel !bg-black/[0.03] rounded-[9px] p-3 max-h-[200px] overflow-y-auto text-xs leading-[1.8] text-text-main custom-scrollbar border-none shadow-inner">
               {[
                 { time: '00:03', text: '大家好，今天给大家分享一下我最近超级爱用的护肤流程。' },
                 { time: '00:18', text: '首先是卸妆，这一步真的太重要了，很多人都忽略了。' },
@@ -122,19 +122,26 @@ export function VideoToNotesView() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Right Panel */}
-      <div className=" flex flex-col flex-1 min-w-0 h-full overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden mr-2 my-2">
         {state === 'done' && (
-          <div className="result-topbar animate-in fade-in duration-300">
+          <div className="result-topbar sticky top-0 z-30 animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
             <div className="flex items-center gap-3">
-              <h2 className="text-[15px] font-bold text-text-main">视频转笔记</h2>
-              <div className="h-4 w-[1px] bg-border mx-1" />
-              <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                就绪 · 已提炼
-              </span>
+              <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
+                <span className="text-platform text-lg">📝</span>
+              </div>
+              <div className="flex flex-col">
+                <h2 className="text-[15px] font-bold text-text-main leading-tight">视频转笔记</h2>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                  <span className="text-[11px] text-text-muted flex items-center gap-1.5 select-none font-medium">
+                    就绪 · 已提炼
+                  </span>
+                </div>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="h-5 w-[1px] bg-border" />
@@ -151,23 +158,38 @@ export function VideoToNotesView() {
               icon="🎬" 
               title="上传视频开始转换" 
               subTitle="自动识别语音 → 提炼笔记结构输出完整图文内容"
-              className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" 
+              className="glass-panel rounded-[16px]" 
             />
           ) : state === 'converting' ? (
-            <LoadingState text="AI 正在听写视频并提炼核心笔记要素..." className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md rounded-[10px] border border-border" />
+            <div className="glass-panel rounded-[16px] flex-1 flex flex-col items-center justify-center gap-6 p-8">
+              <div className="relative w-20 h-20">
+                <div className="absolute inset-0 rounded-full border-4 border-platform/20 animate-ping" />
+                <div className="absolute inset-2 rounded-full border-4 border-platform/30 animate-pulse" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center shadow-lg shadow-platform/10">
+                    <span className="text-[24px] animate-bounce">✨</span>
+                  </div>
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="text-h3 text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
+                  AI 正在听写视频并提炼核心笔记要素...
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="animate-in fade-in slide-in-from-bottom-4 flex flex-col gap-3.5 h-full">
               {/* Stats */}
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                <div className="glass-panel py-3 px-3.5 flex flex-col rounded-[12px]">
                   <div className="text-[22px] font-bold text-platform mb-0.5">A+</div>
                   <div className="text-[10.5px] text-text-muted">信息密度评分</div>
                 </div>
-                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                <div className="glass-panel py-3 px-3.5 flex flex-col rounded-[12px]">
                   <div className="text-[22px] font-bold text-platform mb-0.5">245</div>
                   <div className="text-[10.5px] text-text-muted">提炼字数</div>
                 </div>
-                <div className="bg-white/50 backdrop-blur-xl/60 backdrop-blur-md border border-border rounded-[10px] py-3 px-3.5 flex flex-col">
+                <div className="glass-panel py-3 px-3.5 flex flex-col rounded-[12px]">
                   <div className="text-[22px] font-bold text-platform mb-0.5">4</div>
                   <div className="text-[10.5px] text-text-muted">核心步骤数</div>
                 </div>
@@ -182,24 +204,24 @@ export function VideoToNotesView() {
                   </div>
                 </CardHeader>
                 <CardBody padding="sm">
-                  <Textarea bare rows={2} className="text-[15px] font-semibold text-text-main" defaultValue={'防晒届的「隐藏秘籍」！夏天出门不踩雷！🌞'} />
+                  <Textarea bare rows={2} className="text-[15px] font-semibold text-text-main custom-scrollbar" defaultValue={'防晒届的「隐藏秘籍」！夏天出门不踩雷！🌞'} />
                 </CardBody>
               </Card>
 
               {/* Body */}
-              <Card className="flex-1 flex flex-col">
-                <CardHeader>
+              <Card className="flex-1 flex flex-col min-h-0 !overflow-visible glass-panel !border-none !bg-transparent">
+                <CardHeader className="flex flex-row justify-between items-center sticky top-[70px] z-20 glass-panel rounded-t-xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
                   <CardTitle>📝 提炼正文</CardTitle>
                   <div className="flex gap-1.5 items-center">
                     <Button variant="ghost" size="sm">AI 润色</Button>
                     <Button variant="primary" size="sm" onClick={() => navigator.clipboard.writeText('...')} >复制全文</Button>
                   </div>
                 </CardHeader>
-                <CardBody className="flex-1">
+                <CardBody className="flex-1 !pb-4 relative">
                   <Textarea 
                     bare 
                     rows={8} 
-                    className="text-[13px] text-[#444] leading-[1.85] h-full" 
+                    className="text-[13px] text-text-main leading-relaxed h-full !pb-2 !resize-y drop-shadow-sm custom-scrollbar" 
                     defaultValue={`姐妹们！夏天来了，防晒真的是护肤里最最重要的！\n今天整理了一份超细防晒攻略：\n\n【Step 1 提前涂】\n出门前15-20分钟把防晒涂好。\n\n【Step 2 用量要够】\n脸部概需要2ml，别省着涂。\n\n【Step 3 不要忘记脖子和耳后】\n这非常容易被忽略。\n\n【Step 4 每2小时补涂】\n流汗出油会影响防晒效果呀！\n\n最后一定要做好卸妆！不然容易堵塞毛孔～`} 
                   />
                 </CardBody>

@@ -6,7 +6,6 @@ import { GeneratePostRequest, GeneratePostResponse } from '@/types/api'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { LoadingState, EmptyState } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAppStore } from '@/stores/appStore'
 import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus } from 'lucide-react'
@@ -567,17 +566,18 @@ export function GenerateView() {
        {/* Right Panel */}
       <div className="flex flex-col flex-1 min-w-0 h-full overflow-hidden mr-2 my-2">
         {/* The result object is now always present, so we only check for loading states */}
+        {/* 顶部操作栏 - 粘性定位 */}
         {(!isGenerating && !isPublishing) && (
-          <div className="result-topbar animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
+          <div className="result-topbar sticky top-0 z-30 animate-in fade-in duration-300 mt-0 mx-0 rounded-t-xl rounded-b-none border-b border-border/50">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-platform/10 flex items-center justify-center">
                 <Send size={16} className="text-platform" />
               </div>
               <div className="flex flex-col">
-                <h2 className="text-[14px] font-bold text-text-main leading-tight">笔记已就绪</h2>
+                <h2 className="text-h3 text-text-main leading-tight">笔记已就绪</h2>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-[10px] text-text-muted font-medium">算法预估爆款系数 0.95</span>
+                  <span className="text-xs text-text-muted font-medium">算法预估爆款系数 {result.predict_score || 0.95}</span>
                 </div>
               </div>
             </div>
@@ -585,26 +585,26 @@ export function GenerateView() {
             <div className="flex items-center gap-2">
               {/* 可见度切换器 */}
               <div className="flex p-1 bg-gray-100/50 rounded-xl border border-border/40 mr-2">
-                <button 
+                <button
                   onClick={() => setVisibility('public')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${visibility === 'public' ? 'bg-white shadow-sm text-platform' : 'text-text-muted hover:text-text-main'}`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${visibility === 'public' ? 'bg-white shadow-sm text-platform' : 'text-text-muted hover:text-text-main'}`}
                 >
                   <Globe size={13} /> 公开
                 </button>
-                <button 
+                <button
                   onClick={() => setVisibility('private')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all ${visibility === 'private' ? 'bg-white shadow-sm text-text-main' : 'text-text-muted hover:text-text-main'}`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${visibility === 'private' ? 'bg-white shadow-sm text-text-main' : 'text-text-muted hover:text-text-main'}`}
                 >
                   <Lock size={13} /> 私密
                 </button>
               </div>
 
               <div className="h-6 w-[1px] bg-border mx-1" />
-              
-              <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-[12px] gap-1.5 hover:bg-gray-100" onClick={handleSaveDraft} isLoading={isSavingDraft}>
+
+              <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-xs gap-1.5 hover:bg-gray-100" onClick={handleSaveDraft} isLoading={isSavingDraft}>
                 <Save size={14} /> 存草稿
               </Button>
-              <Button variant="action" size="sm" className="!h-8 !px-5 font-bold text-[12px] gap-1.5 shadow-platform/20" onClick={handlePublish} isLoading={isPublishing}>
+              <Button variant="action" size="sm" className="!h-8 !px-5 font-bold text-xs gap-1.5 shadow-platform/20" onClick={handlePublish} isLoading={isPublishing}>
                 <Send size={14} className="group-hover:translate-x-0.5 transition-transform" /> 立即发布
               </Button>
             </div>
@@ -627,10 +627,10 @@ export function GenerateView() {
 
             {/* 动态阶段文案（带淡入动画） */}
             <div className="text-center">
-              <div key={stageIndex} className="text-[15px] font-bold text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div key={stageIndex} className="text-h3 text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
                 {dynamicStages[stageIndex % dynamicStages.length]}
               </div>
-              <div className="text-[12px] text-text-muted mt-2 font-medium">
+              <div className="text-caption text-text-muted mt-2 font-medium">
                 大模型正在全力运转中，通常需要 20-60 秒
               </div>
             </div>
@@ -638,10 +638,10 @@ export function GenerateView() {
             {/* RAG Reference List during generation */}
             {ragReferences.length > 0 && (
               <div className="mt-4 w-full max-w-md text-left bg-white/50 p-4 rounded-xl border border-border/40 animate-in fade-in slide-in-from-bottom-2 duration-500 shadow-sm">
-                <div className="text-[12px] font-bold text-platform mb-3 flex items-center gap-1.5"><Search size={14} /> 🎯 正在被系统深度拆解的对标爆款：</div>
+                <div className="text-caption font-bold text-platform mb-3 flex items-center gap-1.5"><Search size={14} /> 🎯 正在被系统深度拆解的对标爆款：</div>
                 <div className="flex flex-col gap-2.5">
                   {ragReferences.slice(0, 5).map((ref, i) => (
-                    <div key={i} className="flex items-start gap-2.5 text-[11px] leading-tight group">
+                    <div key={i} className="flex items-start gap-2.5 text-xs leading-tight group">
                       <span className="shrink-0 w-4 h-4 rounded-full bg-platform/10 text-platform flex items-center justify-center font-bold text-[9px] mt-0.5">{i+1}</span>
                       <div className="flex-1 min-w-0">
                         <div className="text-text-main font-semibold truncate group-hover:text-platform transition-colors">{ref.title}</div>
@@ -658,16 +658,16 @@ export function GenerateView() {
             {/* 实时计时器 */}
             <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[13px] font-mono font-bold text-text-main tabular-nums">
+              <span className="text-sm font-mono font-bold text-text-main tabular-nums">
                 已等待 {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
               </span>
             </div>
 
             {/* 进度条动画 */}
             <div className="w-full max-w-xs h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-gradient-to-r from-platform/60 via-platform to-platform/60 rounded-full transition-all duration-1000 ease-linear"
-                style={{ 
+                style={{
                   width: `${Math.min(95, (elapsedSeconds / 60) * 100)}%`,
                   animation: 'shimmer 2s infinite linear'
                 }}
@@ -691,15 +691,15 @@ export function GenerateView() {
                 </div>
               </div>
             </div>
-            
+
             <div className="text-center">
-              <div key={stageIndex} className="text-[15px] font-bold text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div key={stageIndex} className="text-h3 text-text-main animate-in fade-in slide-in-from-bottom-2 duration-500">
                 {PUBLISH_STAGES[stageIndex % PUBLISH_STAGES.length]}
               </div>
-              <div className="text-[12px] text-text-muted mt-2 font-medium">
+              <div className="text-caption text-text-muted mt-2 font-medium">
                 自动化引擎正在与小红书交互，请耐心等待
               </div>
-              
+
               {/* 长时间等待引导提示 */}
               {elapsedSeconds > 30 && (
                 <div className="mt-6 p-4 bg-orange-50 border border-orange-100 rounded-2xl animate-in fade-in zoom-in-95 duration-500 max-w-[320px]">
@@ -708,10 +708,10 @@ export function GenerateView() {
                       <ExternalLink size={14} className="text-orange-600" />
                     </div>
                     <div className="text-left">
-                      <p className="text-[12px] font-bold text-orange-800 mb-0.5">发布时间较长？</p>
-                      <p className="text-[11px] text-orange-700/80 leading-relaxed">
-                        由于包含多图上传及严谨校验，响应可能较慢。您可以先去 
-                        <a href="https://creator.xiaohongshu.com/new/note-manager" target="_blank" rel="noreferrer" className="mx-1 underline font-bold hover:text-orange-900 transition-colors">小红书创作后台</a> 
+                      <p className="text-caption font-bold text-orange-800 mb-0.5">发布时间较长？</p>
+                      <p className="text-xs text-orange-700/80 leading-relaxed">
+                        由于包含多图上传及严谨校验，响应可能较慢。您可以先去
+                        <a href="https://creator.xiaohongshu.com/new/note-manager" target="_blank" rel="noreferrer" className="mx-1 underline font-bold hover:text-orange-900 transition-colors">小红书创作后台</a>
                         看看是否已经成功发布。
                       </p>
                     </div>
@@ -722,7 +722,7 @@ export function GenerateView() {
 
             <div className="flex items-center gap-3 bg-bg-main/80 px-5 py-2.5 rounded-full border border-border/50 shadow-sm">
               <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-              <span className="text-[13px] font-mono font-bold text-text-main tabular-nums">
+              <span className="text-sm font-mono font-bold text-text-main tabular-nums">
                 已等待 {Math.floor(elapsedSeconds / 60).toString().padStart(2, '0')}:{(elapsedSeconds % 60).toString().padStart(2, '0')}
               </span>
             </div>
@@ -730,22 +730,22 @@ export function GenerateView() {
         ) : (
           <div className="animate-in fade-in duration-500">
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2.5 mb-4">
               <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-[22px] font-bold text-platform mb-0.5">{result.predict_score}</div>
-                <div className="text-[10.5px] text-text-muted">预估爆款分</div>
+                <div className="text-h1 font-bold text-platform mb-0.5">{result.predict_score}</div>
+                <div className="text-xs text-text-muted">预估爆款分</div>
               </div>
               <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-[22px] font-bold text-platform mb-0.5">{result.word_count}</div>
-                <div className="text-[10.5px] text-text-muted">字数</div>
+                <div className="text-h1 font-bold text-platform mb-0.5">{result.word_count}</div>
+                <div className="text-xs text-text-muted">字数</div>
               </div>
               <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-[22px] font-bold text-platform mb-0.5">{result.tags?.length || 0}</div>
-                <div className="text-[10.5px] text-text-muted">话题标签数</div>
+                <div className="text-h1 font-bold text-platform mb-0.5">{result.tags?.length || 0}</div>
+                <div className="text-xs text-text-muted">话题标签数</div>
               </div>
             </div>
 
-            {/* Title */}
+            {/* 标题 */}
             <Card>
               <CardHeader className="flex flex-row justify-between items-center">
                 <CardTitle>📌 标题</CardTitle>
@@ -754,13 +754,13 @@ export function GenerateView() {
                 </div>
               </CardHeader>
               <CardBody padding="sm">
-                <Textarea bare rows={2} className="text-[15px] font-semibold text-text-main custom-scrollbar overflow-y-auto" value={result.title} onChange={(e) => setResult({ ...result, title: e.target.value })} />
+                <Textarea bare rows={2} className="text-h3 font-semibold text-text-main custom-scrollbar overflow-y-auto" value={result.title} onChange={(e) => setResult({ ...result, title: e.target.value })} />
               </CardBody>
             </Card>
 
-            {/* Body */}
+            {/* 正文 */}
             <Card className="!overflow-visible flex-1 mt-1 glass-panel !border-none !bg-transparent">
-              <CardHeader className="flex flex-row justify-between items-center sticky top-0 z-20 glass-panel rounded-t-xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
+              <CardHeader className="flex flex-row justify-between items-center sticky top-[70px] z-20 glass-panel rounded-t-xl border-b border-border/80 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
                 <CardTitle>📝 正文</CardTitle>
                 <div className="flex gap-1.5 items-center">
                   <Button variant="ghost" size="sm" onClick={handleGenerate}>重写全文</Button>
@@ -769,18 +769,18 @@ export function GenerateView() {
                 </div>
               </CardHeader>
               <CardBody className="relative !pb-4">
-                <Textarea bare ref={textareaRef} className="text-[14px] text-text-main leading-[1.85] min-h-[150px] !pb-2 !resize-y drop-shadow-sm transition-all" value={result.body} onChange={(e) => setResult({ ...result, body: e.target.value })} />
-                
+                <Textarea bare ref={textareaRef} className="text-body leading-relaxed min-h-[400px] !pb-2 !resize-y drop-shadow-sm transition-all" value={result.body} onChange={(e) => setResult({ ...result, body: e.target.value })} />
+
                 {/* 增加显眼的底部吸附或提示，引导用户编辑 */}
                 <div className="absolute bottom-2 right-4 flex items-center gap-3">
                   {isPolishing && (
-                    <div className="text-[12px] text-platform font-bold flex items-center gap-2 py-1.5 px-3 bg-white/90 backdrop-blur-md rounded-full shadow-sm border border-platform/30 animate-in fade-in slide-in-from-bottom-2">
+                    <div className="text-xs text-platform font-bold flex items-center gap-2 py-1.5 px-3 bg-white/90 backdrop-blur-md rounded-full shadow-sm border border-platform/30 animate-in fade-in slide-in-from-bottom-2">
                       <span className="w-2 h-2 rounded-full bg-platform animate-ping absolute opacity-80" />
                       <span className="w-1.5 h-1.5 rounded-full bg-platform relative z-10" />
                       ✨ AI 正在深度润色选段...
                     </div>
                   )}
-                  <div className={`text-[11px] select-none pointer-events-none transition-opacity duration-300 ${isPolishing ? 'text-text-muted/30' : 'text-text-muted'}`}>
+                  <div className={`text-xs select-none pointer-events-none transition-opacity duration-300 ${isPolishing ? 'text-text-muted/30' : 'text-text-muted'}`}>
                     支持直接在此区域自由修改编辑，或<strong className="font-semibold text-platform/70 px-1">划选文字</strong>进行局部润色
                   </div>
                 </div>
@@ -789,19 +789,19 @@ export function GenerateView() {
                 {result.tags?.map(tag => (
                   <Chip key={tag} variant="tag" className="group flex items-center pr-1.5 cursor-default transition-all hover:bg-platform/10">
                     {tag}
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); setResult({...result, tags: result.tags?.filter(t => t !== tag)}) }} 
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setResult({...result, tags: result.tags?.filter(t => t !== tag)}) }}
                       className="ml-1 opacity-0 group-hover:opacity-100 p-0.5 rounded-full hover:bg-black/10 transition-all"
                     >
                       <X size={10} className="text-text-muted hover:text-platform" />
                     </button>
                   </Chip>
                 ))}
-                
+
                 {isAddingTag ? (
-                  <input 
+                  <input
                     autoFocus
-                    className="text-[12px] px-2 py-0.5 w-[100px] bg-white border border-platform rounded-md focus:outline-none focus:ring-1 focus:ring-platform/30"
+                    className="text-xs px-2 py-0.5 w-[100px] bg-white border border-platform rounded-md focus:outline-none focus:ring-1 focus:ring-platform/30"
                     value={newTagVal}
                     onChange={(e) => setNewTagVal(e.target.value)}
                     onBlur={() => {
@@ -825,8 +825,8 @@ export function GenerateView() {
                     }}
                   />
                 ) : (
-                  <button 
-                    onClick={() => setIsAddingTag(true)} 
+                  <button
+                    onClick={() => setIsAddingTag(true)}
                     className="flex items-center justify-center w-[20px] h-[20px] rounded-full border border-dashed border-border-light hover:border-platform hover:text-platform transition-colors text-text-muted shrink-0"
                     title="自定义标签"
                   >
@@ -843,26 +843,26 @@ export function GenerateView() {
                   <div className="w-6 h-6 rounded bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center">
                     <ImagePlus size={14} className="text-platform" />
                   </div>
-                  <h3 className="text-[14px] font-bold text-text-main">智能推荐配图</h3>
-                  <span className="text-[10px] text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">免版权图库</span>
+                  <h3 className="text-h3 text-text-main">智能推荐配图</h3>
+                  <span className="text-xs text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">免版权图库</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="relative">
                     <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="输入关键词搜图..."
                       value={imageSearchQuery}
                       onChange={(e) => setImageSearchQuery(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') refreshImages()
                       }}
-                      className="w-[160px] pl-[26px] pr-3 py-1.5 bg-white border border-border rounded-lg text-[12px] focus:outline-none focus:border-platform focus:ring-1 focus:ring-platform transition-all shadow-sm"
+                      className="w-[160px] pl-[26px] pr-3 py-1.5 bg-white border border-border rounded-lg text-xs focus:outline-none focus:border-platform focus:ring-1 focus:ring-platform transition-all shadow-sm"
                     />
                   </div>
                   <Button variant="ghost" className="h-8 px-2.5 bg-white border border-border shadow-sm hover:bg-gray-50" onClick={() => refreshImages()}>
                     <RefreshCw size={13} className={`text-text-secondary ${isGeneratingImages ? 'animate-spin' : ''}`} />
-                    <span className="ml-1.5 text-[12px] text-text-secondary font-medium">换一换</span>
+                    <span className="ml-1.5 text-xs text-text-secondary font-medium">换一换</span>
                   </Button>
                 </div>
               </div>
@@ -871,22 +871,22 @@ export function GenerateView() {
                 <div className="h-[140px] flex items-center justify-center bg-gray-50/50 rounded-xl border border-dashed border-border/60">
                   <div className="flex flex-col items-center gap-2">
                     <div className="w-5 h-5 border-2 border-platform border-t-transparent rounded-full animate-spin" />
-                    <span className="text-[12px] text-text-muted">正在检索高质量配图...</span>
+                    <span className="text-xs text-text-muted">正在检索高质量配图...</span>
                   </div>
                 </div>
               ) : (
                 <div className="flex overflow-x-auto gap-3 pb-2 custom-scrollbar">
                   {recommendedImages.map((img, idx) => (
-                    <div 
-                      key={idx} 
+                    <div
+                      key={idx}
                       className={`group shrink-0 relative w-[130px] rounded-xl overflow-hidden border-2 shadow-sm cursor-pointer bg-bg-hover transition-all
                         ${img.selected ? 'border-platform shadow-platform/10' : 'border-border/40 opacity-50'}`}
                       onClick={() => toggleImageSelect(idx)}
                     >
                       <div className="aspect-[3/4]">
-                        <img 
-                          src={img.url} 
-                          alt="配图" 
+                        <img
+                          src={img.url}
+                          alt="配图"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"
                         />
@@ -900,25 +900,25 @@ export function GenerateView() {
                       )}
                     </div>
                   ))}
-                  <div 
+                  <div
                     className="shrink-0 w-[130px] rounded-xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-platform/40 hover:bg-platform/5 transition-all aspect-[3/4]"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload size={20} className="text-text-muted" />
-                    <span className="text-[11px] text-text-muted font-medium">上传图片</span>
+                    <span className="text-xs text-text-muted font-medium">上传图片</span>
                   </div>
-                  <input 
-                    ref={fileInputRef} 
-                    type="file" 
-                    accept="image/*" 
-                    multiple 
-                    className="hidden" 
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
                     onChange={handleFileUpload}
                   />
                 </div>
               )}
               {recommendedImages.length > 0 && (
-                <div className="text-[10.5px] text-text-muted mt-2 flex items-center gap-1">
+                <div className="text-xs text-text-muted mt-2 flex items-center gap-1">
                   <Check size={12} className="text-platform" />
                   已选 {recommendedImages.filter(i => i.selected).length}/{recommendedImages.length} 张图片
                 </div>
@@ -932,11 +932,11 @@ export function GenerateView() {
                   <div className="w-6 h-6 rounded bg-gradient-to-br from-platform/20 to-platform/5 flex items-center justify-center">
                     <ImagePlus size={14} className="text-platform" />
                   </div>
-                  <h3 className="text-[14px] font-bold text-text-main">封面风格建议</h3>
-                  <span className="text-[10px] text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">AIGC</span>
+                  <h3 className="text-h3 text-text-main">封面风格建议</h3>
+                  <span className="text-xs text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">AIGC</span>
                 </div>
                 <Button variant="ghost" className="h-8 px-2.5 bg-white border border-border shadow-sm hover:bg-gray-50 text-platform hover:text-platform/80" onClick={() => setCurrentView('image_ai')}>
-                  <span className="text-[12px] font-bold">去定制封面</span>
+                  <span className="text-xs font-bold">去定制封面</span>
                 </Button>
               </div>
 
@@ -946,15 +946,15 @@ export function GenerateView() {
                   {title: "杂志风", desc: "时尚感拉满", color: "from-[#FFD6DC] to-[#FFF0F2]"},
                   {title: "高定风", desc: "质感与低调", color: "from-[#cfd9df] to-[#e2ebf0]"}
                 ].map((style, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className={`group shrink-0 relative w-[130px] rounded-xl overflow-hidden border-2 shadow-sm cursor-pointer transition-all aspect-[3/4]
                       ${idx === 0 ? 'border-platform shadow-platform/10' : 'border-border/40 hover:border-platform'}`}
                     onClick={() => setCurrentView('image_ai')}
                   >
                     <div className={`absolute inset-0 bg-gradient-to-br ${style.color} flex flex-col items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity`}>
-                      <div className="text-[18px] mb-1 font-black tracking-wider text-text-main drop-shadow-sm">{style.title}</div>
-                      <div className="text-[11px] font-medium text-text-muted">{style.desc}</div>
+                      <div className="text-lg mb-1 font-black tracking-wider text-text-main drop-shadow-sm">{style.title}</div>
+                      <div className="text-xs font-medium text-text-muted">{style.desc}</div>
                     </div>
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center">
                       <button className="bg-white/90 backdrop-blur-md border border-white/20 rounded-[6px] py-1.5 px-3 text-[11px] font-bold text-platform shadow-sm scale-95 group-hover:scale-100 transition-transform">
@@ -963,12 +963,12 @@ export function GenerateView() {
                     </div>
                   </div>
                 ))}
-                <div 
+                <div
                   className="shrink-0 w-[130px] rounded-xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-platform/40 hover:bg-platform/5 transition-all aspect-[3/4] text-text-muted hover:text-platform"
                   onClick={() => setCurrentView('image_ai')}
                 >
                   <Plus size={20} />
-                  <span className="text-[11px] font-medium">更多风格</span>
+                  <span className="text-xs font-medium">更多风格</span>
                 </div>
               </div>
             </div>
@@ -977,7 +977,7 @@ export function GenerateView() {
             {ragReferences.length > 0 && (
               <Card className="mt-2 glass-panel border-border/60 overflow-hidden mb-2">
                 <CardHeader className="py-2.5 px-4 border-b border-border/40 bg-gray-50/50 rounded-t-xl">
-                  <CardTitle className="text-[13px] flex items-center gap-2"><Search size={14} className="text-platform" /> 🔗 检索对标记录 (RAG Context)</CardTitle>
+                  <CardTitle className="text-xs flex items-center gap-2"><Search size={14} className="text-platform" /> 🔗 检索对标记录 (RAG Context)</CardTitle>
                 </CardHeader>
                 <CardBody className="p-0">
                   <div className="flex flex-col max-h-[250px] overflow-y-auto custom-scrollbar">
@@ -986,8 +986,8 @@ export function GenerateView() {
                         <div className="flex items-start gap-2.5">
                           <span className="shrink-0 w-5 h-5 rounded-md bg-platform/10 text-platform flex items-center justify-center font-bold text-[11px]">{i+1}</span>
                           <div className="flex-1 min-w-0">
-                            <div className="text-[12.5px] text-text-main font-bold truncate">{ref.title}</div>
-                            {ref.desc && <div className="text-[11px] text-text-muted mt-1.5 leading-relaxed line-clamp-2">{ref.desc}</div>}
+                            <div className="text-caption text-text-main font-bold truncate">{ref.title}</div>
+                            {ref.desc && <div className="text-xs text-text-muted mt-1.5 leading-relaxed line-clamp-2">{ref.desc}</div>}
                             <div className="text-[10px] text-platform/80 font-semibold mt-2 bg-platform/5 inline-block px-1.5 py-0.5 rounded border border-platform/10">
                               👍 {ref.likes} 原帖互动量
                             </div>
