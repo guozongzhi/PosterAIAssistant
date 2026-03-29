@@ -49,10 +49,19 @@ export function Sidebar() {
   const isConnected = xhsAccount?.isConnected
 
   return (
-    <aside className={clsx(
-      "shrink-0 h-full bg-sidebar/60 backdrop-blur-3xl flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden transition-all duration-500 z-50",
+    <div className={clsx(
+      "relative h-full z-50 transition-all duration-500 shrink-0 group",
       isCollapsed ? "w-[72px]" : "w-[72px] lg:w-[210px]"
     )}>
+      {/* 全时悬浮控制手柄（突破 aside hide） */}
+      <button
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-[60] w-3.5 h-12 bg-white/95 border border-border/80 border-l-0 rounded-r-md flex items-center justify-center shadow-md text-sidebar-text-muted hover:text-platform transition-all opacity-100 hover:w-4 hover:-right-4 cursor-pointer hidden lg:flex"
+      >
+        {isCollapsed ? <ChevronRight size={12} className="-ml-0.5" /> : <ChevronLeft size={12} className="-ml-0.5" />}
+      </button>
+
+      <aside className="w-full h-full bg-sidebar/60 backdrop-blur-3xl flex flex-col justify-between border-r border-sidebar-border relative overflow-hidden">
       
       {/* 顶部环境光晕效果 */}
       <div className="absolute top-[-100px] left-[-50px] w-[200px] h-[200px] bg-sidebar-glow rounded-full blur-[60px] pointer-events-none transition-all duration-700" />
@@ -75,7 +84,7 @@ export function Sidebar() {
             )}
           </div>
           <div className="flex items-center gap-0.5">
-            <button onClick={() => setIsCollapsed(!isCollapsed)} className={clsx("p-1.5 rounded-md text-sidebar-text-muted hover:text-sidebar-text-active hover:bg-sidebar-bg-hover transition-colors shrink-0", isCollapsed ? "hidden" : "hidden lg:block")}>
+            <button onClick={() => setIsCollapsed(!isCollapsed)} className={clsx("p-1.5 rounded-md text-sidebar-text-muted hover:text-sidebar-text-active hover:bg-sidebar-bg-hover transition-colors shrink-0", isCollapsed ? "block" : "hidden lg:block")}>
               {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
             </button>
           </div>
@@ -89,6 +98,7 @@ export function Sidebar() {
               "flex items-center rounded-[12px] bg-sidebar-bg-hover border border-sidebar-border cursor-pointer hover:bg-sidebar-bg-active transition-all group backdrop-blur-md",
               isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "w-full justify-between p-2"
             )}
+            title={isCollapsed ? `${PLATFORMS.find(p => p.id === currentPlatform)?.name}生花 (点击切换环境)` : undefined}
           >
             <div className="flex items-center gap-2.5 overflow-hidden">
               <span className="text-[18px] w-[22px] flex justify-center shrink-0">
@@ -221,6 +231,7 @@ export function Sidebar() {
                   ? "hover:bg-red-500/10 text-sidebar-text-active" 
                   : "bg-platform/5 hover:bg-platform/10 text-sidebar-text-active"
               )}
+              title={isCollapsed ? (isConnected ? '当前已登录 (点击退出)' : '当前未登录 (点击连接)') : undefined}
             >
               {isConnected ? (
                 <LogOut size={16} className={clsx("shrink-0 transition-colors", isCollapsed ? "w-5 h-5 group-hover:text-red-500" : "text-sidebar-text-muted group-hover:text-red-500")} />
@@ -245,7 +256,8 @@ export function Sidebar() {
           )}
         </div>
       </div>
-    </aside>
+      </aside>
+    </div>
   )
 }
 
@@ -258,6 +270,7 @@ function NavItem({ active, icon, label, onClick, isCollapsed }: { active: boolea
         isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "gap-3.5 px-3 py-2 mx-2 w-[calc(100%-16px)]",
         active ? "bg-sidebar-bg-active" : "hover:bg-sidebar-bg-hover"
       )}
+      title={isCollapsed ? label : undefined}
     >
       {/* Active Indicator Line */}
       {active && (

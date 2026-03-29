@@ -400,13 +400,21 @@ export function GenerateView() {
     <div className="flex h-full overflow-hidden w-full gap-2">
       {/* Left Panel - Context Dock */}
       <div className={clsx(
-        "panel-left h-full min-h-0 shrink-0 relative z-40 mx-2 my-2 transition-all duration-300",
-        isDockCollapsed ? "w-[48px] px-1 py-4 flex flex-col items-center cursor-pointer hover:bg-white/40 group overflow-hidden" : "w-[280px]"
+        "panel-left group h-full min-h-0 shrink-0 relative z-40 mx-2 my-2 transition-all duration-300 !overflow-visible",
+        isDockCollapsed ? "w-[48px] px-1 py-4 flex flex-col items-center" : "w-[280px]"
       )}>
+        {/* 折叠/展开悬浮控制手柄 */}
+        <button
+          onClick={() => setIsDockCollapsed(!isDockCollapsed)}
+          className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-50 w-3.5 h-12 bg-white/95 border border-border/80 border-l-0 rounded-r-md flex items-center justify-center shadow-md text-text-muted hover:text-platform transition-all opacity-100 hover:w-4 hover:-right-4 cursor-pointer"
+          title={isDockCollapsed ? "展开侧边栏" : "收起侧边栏"}
+        >
+          {isDockCollapsed ? <ChevronRight size={12} className="-ml-0.5" /> : <ChevronLeft size={12} className="-ml-0.5" />}
+        </button>
+
         {isDockCollapsed ? (
-          <div className="flex flex-col items-center gap-6 text-text-muted mt-2 opacity-60 group-hover:opacity-100 transition-opacity" onClick={() => setIsDockCollapsed(false)}>
-            <ChevronRight className="w-5 h-5 group-hover:text-platform transition-colors" />
-            <div className="[writing-mode:vertical-rl] tracking-widest text-[12px] font-bold text-text-secondary mt-4">展开创作参数</div>
+          <div className="flex flex-col items-center text-text-muted mt-2 opacity-60 pointer-events-none">
+            <div className="[writing-mode:vertical-rl] tracking-widest text-[12px] font-bold text-text-secondary mt-8">创作参数</div>
           </div>
         ) : (
           <div className="flex flex-col h-full min-h-0 w-full animate-in fade-in duration-300">
