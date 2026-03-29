@@ -200,49 +200,10 @@ export function Sidebar() {
             <div className="h-10 bg-sidebar-bg-hover animate-pulse rounded-[12px]" />
           ) : (
             <div 
-              onClick={() => {
+              onClick={async () => {
                 if (!isConnected) {
                   setCurrentView('settings');
-                }
-              }}
-              className={clsx(
-                "flex items-center rounded-[12px] transition-all cursor-pointer group",
-                isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "w-[calc(100%-4px)] justify-between px-2 py-2 mx-0.5",
-                isConnected 
-                  ? "hover:bg-sidebar-bg-hover" 
-                  : "bg-platform/5 hover:bg-platform/10"
-              )}
-            >
-              <div className="flex items-center gap-2.5 overflow-hidden">
-                {xhsAccount?.avatar ? (
-                  <img 
-                    src={xhsAccount.avatar} 
-                    alt="Avatar" 
-                    className={clsx("rounded-full object-cover ring-[1.5px] ring-sidebar-border shrink-0", isCollapsed ? "w-6 h-6" : "w-[26px] h-[26px]")}
-                  />
-                ) : (
-                  <div className={clsx(
-                    "rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold shadow-sm shrink-0",
-                    isCollapsed ? "w-6 h-6 text-[10px]" : "w-[26px] h-[26px] text-[11px]"
-                  )}>
-                    {xhsAccount?.nickname?.charAt(0) || 'U'}
-                  </div>
-                )}
-                {!isCollapsed && (
-                  <div className="hidden lg:flex flex-col">
-                     <span className="text-[12px] font-semibold text-sidebar-text-active truncate max-w-[90px]">
-                       {xhsAccount?.nickname || '未建立信道'}
-                     </span>
-                     <span className="text-[9px] text-sidebar-text-muted whitespace-nowrap">
-                       {isConnected ? '已同步画像' : '点击前往连接'}
-                     </span>
-                  </div>
-                )}
-              </div>
-            {!isCollapsed && isConnected && (
-              <div 
-                onClick={async (e) => {
-                  e.stopPropagation();
+                } else {
                   if (!confirm('确定要退出当前小红书账号吗？')) return;
                   try {
                     const { MCPService } = await import('@/services/api');
@@ -251,14 +212,36 @@ export function Sidebar() {
                   } catch (err) {
                     console.error('Logout error:', err);
                   }
-                }}
-                className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-md transition-colors mr-1"
-                title="退出并重置"
-              >
-                <LogOut size={14} className="text-sidebar-text-muted group-hover:text-sidebar-text-active" />
-              </div>
-            )}
-          </div>
+                }
+              }}
+              className={clsx(
+                "flex items-center rounded-[12px] transition-all cursor-pointer group",
+                isCollapsed ? "justify-center p-2 mx-auto w-9 h-9" : "w-[calc(100%-4px)] gap-3 px-3 py-2.5 mx-0.5",
+                isConnected 
+                  ? "hover:bg-red-500/10 text-sidebar-text-active" 
+                  : "bg-platform/5 hover:bg-platform/10 text-sidebar-text-active"
+              )}
+            >
+              {isConnected ? (
+                <LogOut size={16} className={clsx("shrink-0 transition-colors", isCollapsed ? "w-5 h-5 group-hover:text-red-500" : "text-sidebar-text-muted group-hover:text-red-500")} />
+              ) : (
+                <User size={16} className={clsx("shrink-0 transition-colors", isCollapsed ? "w-5 h-5 text-platform" : "text-platform")} />
+              )}
+              
+              {!isCollapsed && (
+                <div className="flex flex-col overflow-hidden">
+                  <span className="text-[12px] font-semibold truncate leading-tight">
+                    {isConnected ? '已登录' : '未登录'}
+                  </span>
+                  <span className={clsx(
+                    "text-[9px] mt-0.5 whitespace-nowrap transition-colors",
+                    isConnected ? "text-sidebar-text-muted group-hover:text-red-400" : "text-platform/80 group-hover:text-platform"
+                  )}>
+                    {isConnected ? '点击退出当前账号' : '点击前往连接环境'}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
