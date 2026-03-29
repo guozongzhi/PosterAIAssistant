@@ -28,11 +28,11 @@
 │         Next.js 14 (React + TailwindCSS + Zustand)        │
 └────────────────────────┬──────────────────────────────────┘
                          │ REST API
-┌────────────────────────▼──────────────────────────────────┐
+┌────────────────────────┬──────────────────────────────────┐
 │                  FastAPI (Python)                          │
 │  ┌──────────┐  ┌──────────────┐  ┌──────────────────────┐ │
-│  │ 路由层    │  │ AI 服务层     │  │ MCP 桥接层           │ │
-│  │ /api/v1  │  │ Claude/GPT   │  │ xiaohongshu-mcp      │ │
+│  │ 路由层    │  │ AI 服务层     │  │ MCP 交互层           │ │
+│  │ /api/v1  │  │ Claude/GPT   │  │ skills/mcp_server.py │ │
 │  │          │  │ Whisper/TTS  │  │ (搜索/发帖/点赞...)   │ │
 │  └──────────┘  └──────────────┘  └──────────────────────┘ │
 │  ┌──────────────────────────────────────────────────────┐ │
@@ -42,8 +42,8 @@
                          │
           ┌──────────────┼──────────────┐
           ▼              ▼              ▼
-      Redis          AI APIs     xiaohongshu-mcp
-   (缓存+队列)   (Claude/Whisper)   (Go, port 18060)
+      Redis          AI APIs     xiaohongshu MCP
+   (缓存+队列)   (Claude/Whisper) (Python MCP/Chrome)
 ```
 
 ## 📁 项目目录结构
@@ -102,7 +102,9 @@ PosterAIAssistant/
 │   │   └── models/              # Pydantic 数据模型
 │   └── requirements.txt
 │
-├── tmp_xiaohongshu_mcp/         # 小红书 MCP 服务 (Go)
+├── skills/                      # 自动化引擎层 (MCP/Chrome)
+│   ├── mcp_server.py            # MCP 核心服务端点
+│   └── scripts/                 # Chrome 本地唤起/调试脚本
 ├── docs/                        # 开发文档
 │   ├── architecture.md          # 系统架构设计
 │   ├── api.md                   # 后端 API 接口文档
@@ -143,9 +145,9 @@ bash start.sh
 ```
 
 这会自动唤起：
-- **xiaohongshu-mcp** 代理组件 (端口 18060)
-- **FastAPI 后端** (端口 8000)
-- **Next.js 前端** (端口 3000)
+- **xiaohongshu MCP** 代理服务 (端口 18060, 基于 Python)
+- **FastAPI 后端**主程序 (端口 8000)
+- **Next.js 前端**开发服务器 (端口 3000)
 
 > **注**：如果你有运行 Celery 异步任务的需求，建议运行前通过 `brew install redis` 安装本地 Redis。否则脚手架会自动降级禁用相关异步队列。
 

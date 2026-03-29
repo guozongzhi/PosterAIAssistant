@@ -22,9 +22,9 @@ graph TD;
         AsyncBiz --> MQ[Celery + Redis]
     end
 
-    subgraph Ability [外部能力引擎]
+    subgraph Ability [底层自动化能力栈]
         LLM[大语言模型 (Claude等)] 
-        MCP[xiaohongshu-mcp (热榜/数据抓取)]
+        MCP[skills/mcp_server.py (基于Python进程交互)]
         AudioVideo[TTS / Whisper / 数字人API]
     end
 
@@ -48,10 +48,10 @@ graph TD;
 - **异步任务**：针对视频拆解、播客生成等易超时的媒体加工，统一推送至 `Celery` 队列，并将对应 task_id 返还前端。
 - **系统安全**：不在前端存储明文 API Key，所有 Key 将在「模型设置」页面配置后通过加密请求存储于后端，并统一代理发包。
 
-## 4. 小红书 MCP 桥接实现
+## 4. 小红书 MCP 与自动化机制交互策略
 
-通过调用本仓库下的 `tmp_xiaohongshu_mcp` 服务能力，FastAPI 需充当一个 MCP Client。
-由于 MCP (Model Context Protocol) 天然支持跨进程或 HTTP 通信，FastAPI 启动时将建立向该独立服务的请求连接。
+基于项目现阶段结构，移除了前述的 Go-based 独立 HTTP 服务器容器。取而代之的是位于 `skills/` 下的 `mcp_server.py` 服务进程体系。
+FastAPI 系统作为指令分发器，与该基于 Python 的独立基座通过标准的 MCP 工具代理方式通讯，底层交互引擎依托于宿主机环境原生的 Chrome Debug 句柄控制与无头数据抓取逻辑。
 
 支持的核心 MCP Tool：
 - `get_recommend_feed`：用于实现“灵感发现”的热榜推荐。

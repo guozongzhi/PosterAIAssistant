@@ -1,6 +1,7 @@
 import httpx
 import logging
 import json
+import asyncio
 from typing import Dict, Any, Optional
 from app.config import settings
 
@@ -48,38 +49,48 @@ class MCPServerClient:
         url = f"{self.base_url}{path}"
         
         async with httpx.AsyncClient(trust_env=False) as client:
-            try:
-                if cfg["method"] == "GET":
-                    # GET 请求将 arguments 作为 query params
-                    response = await client.get(url, params=safe_arguments, timeout=300.0)
-                else:
-                    # POST 请求将 arguments 作为 JSON body
-                    response = await client.post(url, json=safe_arguments, timeout=300.0)
-                
-                response.raise_for_status()
-                data = response.json()
-                
-                # 为了保持接口兼容性，将结果包装在 data text 中
-                # 原始代码期待 json.loads(resp.get("data"))
-                result_data = data.get("data") or data
-                
-                return {"data": json.dumps(result_data, ensure_ascii=False)}
-                
-            except httpx.RequestError as e:
-                logger.error(f"Failed to connect to MCP REST API at {url}: {e}")
-                raise Exception(f"MCP API connection failed: {e}")
-            except httpx.HTTPStatusError as e:
-                error_msg = e.response.text
+            max_retries = 3
+            for attempt in range(max_retries):
                 try:
-                    # 尝试解析 JSON 错误体
-                    err_json = e.response.json()
-                    if "error" in err_json:
-                        error_msg = err_json["error"]
-                    elif "message" in err_json:
-                        error_msg = err_json["message"]
-                except Exception:
-                    pass
-                logger.error(f"MCP API Error response [{e.response.status_code}]: {error_msg}")
-                raise Exception(f"MCP API error: {error_msg}")
+                    if cfg["method"] == "GET":
+                        # GET 请求将 arguments 作为 query params
+                        response = await client.get(url, params=safe_arguments, timeout=300.0)
+                    else:
+                        # POST 请求将 arguments 作为 JSON body
+                        response = await client.post(url, json=safe_arguments, timeout=300.0)
+                    
+                    response.raise_for_status()
+                    data = response.json()
+                    
+                    # 为了保持接口兼容性，将结果包装在 data text 中
+                    # 原始代码期待 json.loads(resp.get("data"))
+                    result_data = data.get("data") or data
+                    
+                    return {"data": json.dumps(result_data, ensure_ascii=False)}
+                    
+                except httpx.RequestError as e:
+                    if attempt < max_retries - 1:
+                        logger.warning(f"MCP API Connection failed, retrying ({attempt + 1}/{max_retries})... Error: {e}")
+                        await asyncio.sleep(1.5)
+                        continue
+                    logger.error(f"Failed to connect to MCP REST API at {url}: {e}")
+                    raise Exception(f"MCP API connection failed: {e}")
+                except httpx.HTTPStatusError as e:
+                    if e.response.status_code >= 500 and attempt < max_retries - 1:
+                        logger.warning(f"MCP API HTTP {e.response.status_code}, retrying ({attempt + 1}/{max_retries})...")
+                        await asyncio.sleep(1.5)
+                        continue
+                    error_msg = e.response.text
+                    try:
+                        # 尝试解析 JSON 错误体
+                        err_json = e.response.json()
+                        if "error" in err_json:
+                            error_msg = err_json["error"]
+                        elif "message" in err_json:
+                            error_msg = err_json["message"]
+                    except Exception:
+                        pass
+                    logger.error(f"MCP API Error response [{e.response.status_code}]: {error_msg}")
+                    raise Exception(f"MCP API error: {error_msg}")
 
 mcp_client = MCPServerClient()
