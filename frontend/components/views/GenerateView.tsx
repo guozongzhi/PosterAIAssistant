@@ -59,13 +59,14 @@ export function GenerateView() {
 
   // 图片推荐专属状态（带勾选能力）
   const [imageSearchQuery, setImageSearchQuery] = useState('')
-  const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean}[]>([
-    { url: 'https://loremflickr.com/400/500/haircare?lock=101', selected: true },
-    { url: 'https://loremflickr.com/400/500/shampoo?lock=102', selected: false },
-    { url: 'https://loremflickr.com/400/500/beauty?lock=103', selected: false },
-    { url: 'https://loremflickr.com/400/500/salon?lock=104', selected: false }
+  const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean; source?: string}[]>([
+    { url: 'https://loremflickr.com/400/500/haircare?lock=101', selected: true, source: '极速体验图库' },
+    { url: 'https://loremflickr.com/400/500/shampoo?lock=102', selected: false, source: '极速体验图库' },
+    { url: 'https://loremflickr.com/400/500/beauty?lock=103', selected: false, source: '极速体验图库' },
+    { url: 'https://loremflickr.com/400/500/salon?lock=104', selected: false, source: '极速体验图库' }
   ])
   const [isGeneratingImages, setIsGeneratingImages] = useState(false)
+  const [useAIGenImages, setUseAIGenImages] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
   // 新增：发布设置状态
@@ -113,46 +114,31 @@ export function GenerateView() {
     return () => clearInterval(interval)
   }, [isGenerating, isPublishing, dynamicStages])
 
-  const refreshImages = (customKeyword?: string) => {
+  const refreshImages = async (customKeyword?: string, forceAI?: boolean) => {
     setIsGeneratingImages(true)
     const rawKeyword = customKeyword || imageSearchQuery || userPrompt || topic || 'lifestyle'
+    const isModeAI = forceAI !== undefined ? forceAI : useAIGenImages
     
-    // 简易中英语义映射，确保 LoremFlickr 能看懂
-    const mapping: Record<string, string> = {
-      '咖啡': 'coffee',
-      '穿搭': 'fashion',
-      '美食': 'food',
-      '霉豆腐': 'tofu,spice',
-      '探店': 'shop,interior',
-      '攻略': 'guide,map',
-      '护肤': 'skincare',
-      '夏日': 'summer',
-      '平价': 'cheap,sale',
-      '职场': 'office,work',
-      '生活': 'lifestyle'
-    }
-    
-    let cleanTag = 'style'
-    for (const [zh, en] of Object.entries(mapping)) {
-      if (rawKeyword.includes(zh)) {
-        cleanTag = en
-        break
+    try {
+      const res = await ContentService.searchImages(rawKeyword, 4, isModeAI)
+      if (res.code === 200 && res.data?.images) {
+        const newImages = res.data.images.map((img: {url: string; source: string}, i: number) => ({
+          url: img.url,
+          source: img.source,
+          selected: i === 0 // 默认推荐选中第一张高质量配图
+        }))
+        
+        setRecommendedImages(prev => {
+          // 保留用户已上传的本地图片
+          const localImages = prev.filter(img => img.isLocal)
+          return [...newImages, ...localImages]
+        })
       }
-    }
-    
-    setTimeout(() => {
-      const timestamp = new Date().getTime()
-      const newImages = Array.from({ length: 4 }).map((_, i) => ({
-        url: `https://loremflickr.com/400/500/${cleanTag}?lock=${timestamp + (i * 123) + Math.floor(Math.random() * 1000)}`,
-        selected: false
-      }))
-      setRecommendedImages(prev => {
-        // 保留用户已上传的本地图片
-        const localImages = prev.filter(img => img.isLocal)
-        return [...newImages, ...localImages]
-      })
+    } catch (err) {
+      console.error('获取高质量配图失败，请检查网络或配置', err)
+    } finally {
       setIsGeneratingImages(false)
-    }, 800)
+    }
   }
 
   // 草稿状态监听与自动恢复
@@ -855,7 +841,18 @@ export function GenerateView() {
                     <ImagePlus size={14} className="text-platform" />
                   </div>
                   <h3 className="text-h3 text-text-main">智能推荐配图</h3>
-                  <span className="text-xs text-platform bg-platform/10 px-2 py-0.5 rounded-full font-medium">免版权图库</span>
+                  <label className="flex items-center gap-1.5 ml-2 cursor-pointer bg-white px-2.5 py-1 rounded-md text-[11px] font-bold text-text-secondary hover:text-platform border border-border/80 shadow-sm transition-all hover:border-platform/30 hover:bg-platform/5">
+                    <input 
+                      type="checkbox" 
+                      className="accent-platform w-3.5 h-3.5 cursor-pointer rounded-sm" 
+                      checked={useAIGenImages} 
+                      onChange={(e) => {
+                        setUseAIGenImages(e.target.checked)
+                        refreshImages(undefined, e.target.checked)
+                      }} 
+                    />
+                    ✨ 使用 AI 灵感生成
+                  </label>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="relative">
@@ -898,6 +895,7 @@ export function GenerateView() {
                         <img
                           src={img.url}
                           alt="配图"
+                          referrerPolicy={(!img.url.includes('pollinations.ai') && !img.url.includes('loremflickr.com')) ? "no-referrer" : undefined}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"
                         />
@@ -907,7 +905,12 @@ export function GenerateView() {
                         <Check size={14} />
                       </div>
                       {img.isLocal && (
-                        <div className="absolute top-2 left-2 bg-blue-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">本地</div>
+                        <div className="absolute top-2 left-2 bg-blue-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded z-10">本地</div>
+                      )}
+                      {img.source && !img.isLocal && (
+                        <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-md text-white px-2 py-0.5 rounded-br-lg rounded-tl-xl text-[10px] font-bold z-10">
+                          {img.source}
+                        </div>
                       )}
                     </div>
                   ))}

@@ -60,6 +60,10 @@ export const ContentService = {
     return apiClient.post('/content/upload-image', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
+  },
+  /** 多渠道智能搜图 */
+  searchImages(keyword: string, count: number = 4, useAi: boolean = false): Promise<ApiResponse<{images: {url: string; source: string}[]}>> {
+    return apiClient.post('/content/search-images', { keyword, count, use_ai: useAi })
   }
 }
 
