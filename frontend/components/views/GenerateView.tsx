@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAppStore } from '@/stores/appStore'
-import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus } from 'lucide-react'
+import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 
 const TOPICS = [
@@ -36,11 +36,11 @@ export function GenerateView() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
   const [result, setResult] = useState<GeneratePostResponse>({
-    title: '',
-    body: '',
-    tags: [],
-    predict_score: 0,
-    word_count: 0
+    title: '护发黑科技！原来这才是炸毛星人的救星✨',
+    body: '最近发现好多姐妹还在为头发毛躁发愁...\n其实选对方法，你也可以拥有发廊级别的柔顺感！\n\n1️⃣ 核心成分要看懂\n重点看是否含有氨基酸和角蛋白，这俩是发丝修复的神器！\n\n2️⃣ 搭配手法更重要\n洗发后不要使劲搓揉，用毛巾轻轻按压吸水，然后顺着毛鳞片方向吹干。\n\n这里整理了一份洗护清单，赶紧试试这个新思路，下次回购就照着这个标准买吧～',
+    tags: ['护发教程', '好物分享', '平价护发', '炸毛星人'],
+    predict_score: 98,
+    word_count: 142
   } as unknown as GeneratePostResponse)
   const [dynamicTopics, setDynamicTopics] = useState<any[]>([])
   
@@ -59,7 +59,12 @@ export function GenerateView() {
 
   // 图片推荐专属状态（带勾选能力）
   const [imageSearchQuery, setImageSearchQuery] = useState('')
-  const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean}[]>([])
+  const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean}[]>([
+    { url: 'https://loremflickr.com/400/500/haircare?lock=101', selected: true },
+    { url: 'https://loremflickr.com/400/500/shampoo?lock=102', selected: false },
+    { url: 'https://loremflickr.com/400/500/beauty?lock=103', selected: false },
+    { url: 'https://loremflickr.com/400/500/salon?lock=104', selected: false }
+  ])
   const [isGeneratingImages, setIsGeneratingImages] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -391,6 +396,20 @@ export function GenerateView() {
     }
   }
 
+  const handleClearNote = () => {
+    if (window.confirm('确定要彻底清空当前笔记及草稿记录吗？此操作无法恢复。')) {
+      setResult({
+        title: '',
+        body: '',
+        tags: [],
+        predict_score: 0,
+        word_count: 0
+      } as unknown as GeneratePostResponse)
+      setRecommendedImages([])
+      localStorage.removeItem('poster_ai_draft')
+    }
+  }
+
   return (
     <div className="flex h-full overflow-hidden w-full gap-2">
       {/* Left Panel - Context Dock */}
@@ -577,7 +596,11 @@ export function GenerateView() {
                 <h2 className="text-h3 text-text-main leading-tight">笔记已就绪</h2>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                  <span className="text-xs text-text-muted font-medium">算法预估爆款系数 {result.predict_score || 0.95}</span>
+                  <span className="text-xs text-text-muted font-medium">状态正常</span>
+                  <span className="text-[10px] text-text-muted/30 mx-0.5">|</span>
+                  <span className="text-xs text-text-muted font-medium">字数缩略：{result.body?.length || 0}</span>
+                  <span className="text-[10px] text-text-muted/30 mx-0.5">|</span>
+                  <span className="text-xs text-text-muted font-medium">话题标签：{result.tags?.length || 0}</span>
                 </div>
               </div>
             </div>
@@ -601,6 +624,9 @@ export function GenerateView() {
 
               <div className="h-6 w-[1px] bg-border mx-1" />
 
+              <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-xs gap-1.5 text-text-muted hover:bg-red-50 hover:text-red-500 transition-colors" onClick={handleClearNote}>
+                <Trash2 size={13} /> 清空
+              </Button>
               <Button variant="ghost" size="sm" className="!h-8 !px-3 font-semibold text-xs gap-1.5 hover:bg-gray-100" onClick={handleSaveDraft} isLoading={isSavingDraft}>
                 <Save size={14} /> 存草稿
               </Button>
@@ -729,21 +755,6 @@ export function GenerateView() {
           </div>
         ) : (
           <div className="animate-in fade-in duration-500">
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-2.5 mb-4">
-              <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-h1 font-bold text-platform mb-0.5">{result.predict_score}</div>
-                <div className="text-xs text-text-muted">预估爆款分</div>
-              </div>
-              <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-h1 font-bold text-platform mb-0.5">{result.word_count}</div>
-                <div className="text-xs text-text-muted">字数</div>
-              </div>
-              <div className="glass-panel rounded-xl py-3 px-3.5">
-                <div className="text-h1 font-bold text-platform mb-0.5">{result.tags?.length || 0}</div>
-                <div className="text-xs text-text-muted">话题标签数</div>
-              </div>
-            </div>
 
             {/* 标题 */}
             <Card>
