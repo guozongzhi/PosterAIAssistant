@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from app.models.schemas import BaseResponse, GeneratePostRequest, GeneratePostResponse, SearchContextRequest, SearchContextResponse
 from app.services.ai_service import ai_service
+from app.services.image_search import image_search_service
 from app.services.mcp_client import mcp_client
 from app.config import settings
 
@@ -42,6 +43,23 @@ SYSTEM_PROMPT = """你是一位小红书千万级爆款操盘手。你需要根�
 async def get_default_prompt():
     """返回默认的系统提示词，供前端初始化编辑区。"""
     return BaseResponse(data={"prompt": SYSTEM_PROMPT})
+
+
+class SearchImagesRequest(BaseModel):
+    keyword: str
+    count: int = 4
+    use_ai: bool = False
+
+@router.post("/search-images", response_model=BaseResponse)
+async def search_images_endpoint(req: SearchImagesRequest):
+    """
+    提供双模图库获取：默认通过 MCP 小红书抓取真实高清原图，或选择高质聚合 AI 智能生图。
+    """
+    try:
+        images = await image_search_service.search_aggregated_images(req.keyword, req.count, req.use_ai)
+        return BaseResponse(data={"images": images})
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/search-context", response_model=BaseResponse)
 async def get_search_context(req: SearchContextRequest):

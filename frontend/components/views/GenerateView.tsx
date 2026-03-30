@@ -8,7 +8,7 @@ import { Card, CardHeader, CardTitle, CardBody } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAppStore } from '@/stores/appStore'
-import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus, Trash2 } from 'lucide-react'
+import { Search, RefreshCw, ImagePlus, Globe, Lock, Save, Send, Check, Upload, X, ExternalLink, AlertCircle, CheckCircle2, ChevronRight, ChevronLeft, Plus, Trash2, ZoomIn } from 'lucide-react'
 import clsx from 'clsx'
 
 const TOPICS = [
@@ -59,6 +59,7 @@ export function GenerateView() {
 
   // 图片推荐专属状态（带勾选能力）
   const [imageSearchQuery, setImageSearchQuery] = useState('')
+  const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [recommendedImages, setRecommendedImages] = useState<{url: string; selected: boolean; isLocal?: boolean; source?: string}[]>([
     { url: 'https://loremflickr.com/400/500/haircare?lock=101', selected: true, source: '极速体验图库' },
     { url: 'https://loremflickr.com/400/500/shampoo?lock=102', selected: false, source: '极速体验图库' },
@@ -907,6 +908,18 @@ export function GenerateView() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"
                         />
+                        {/* 悬浮放大手柄 */}
+                        <div 
+                          className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 z-20 pointer-events-none"
+                        >
+                          <div 
+                            className="w-8 h-8 rounded-full bg-white/95 backdrop-blur-sm shadow-md flex items-center justify-center text-text-main hover:scale-110 transition-transform pointer-events-auto cursor-pointer"
+                            onClick={(e) => { e.stopPropagation(); setPreviewImage(img.url); }}
+                            title="放大查看原图"
+                          >
+                            <ZoomIn size={16} />
+                          </div>
+                        </div>
                       </div>
                       <div className={`absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center transition-all shadow-sm
                         ${img.selected ? 'bg-platform text-white' : 'bg-white/80 text-gray-400 border border-gray-200'}`}>
@@ -1027,6 +1040,31 @@ export function GenerateView() {
         )}
         </div>
       </div>
+
+      {/* 图片放大预览面罩 (Lightbox) */}
+      {previewImage && (
+        <div 
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+          onClick={() => setPreviewImage(null)}
+        >
+          {/* 高亮退出控制球/药丸 */}
+          <div 
+            className="absolute top-8 right-8 px-5 h-12 bg-white/95 hover:bg-white rounded-full flex items-center justify-center gap-1.5 text-text-main cursor-pointer hover:scale-105 transition-all shadow-[0_8px_32px_rgba(255,255,255,0.15)] z-50 pointer-events-auto"
+            onClick={(e) => { e.stopPropagation(); setPreviewImage(null); }}
+            title="关闭预览 (或点击外侧空白处)"
+          >
+            <X size={18} className="text-text-secondary" />
+            <span className="text-[14px] font-bold tracking-widest">关闭</span>
+          </div>
+          <img 
+            src={previewImage} 
+            alt="预览放大图" 
+            className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl pointer-events-auto"
+            referrerPolicy="no-referrer"
+            onClick={(e) => e.stopPropagation()} 
+          />
+        </div>
+      )}
 
       {/* 发布结果确认叠加层 */}
       {publishResult && (
